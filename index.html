@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caisse de Bandiougoula</title>
+<meta name="theme-color" content="#23306b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1a1d33;--mute:#62667d;--line:#e7e2d8;--ind:#23306b;--och:#d9822b;--ok:#1f7a4d;--bad:#b3361f}
+@media(prefers-color-scheme:dark){:root{--bg:#12152b;--card:#1b2040;--ink:#eef0fa;--mute:#a3a8c4;--line:#2b3157;--ok:#5fd39a;--bad:#ff8a73}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+header{background:var(--ind);color:#fff;padding:16px max(4vw,16px) 14px}
+header h1{margin:0;font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.1}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.who{font-size:13px;color:#c9cdea}.who button{background:none;border:1px solid #6d76b5;color:#fff;min-height:32px;padding:0 10px;margin-left:6px}
+.pill{display:inline-block;background:var(--och);color:#1a1205;border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:22px}.stat span{font-size:13px;color:#c9cdea}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav a{flex:none;padding:10px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}nav a.on{background:var(--ind);color:#fff}
+main{padding:16px max(4vw,16px) 110px;max-width:1100px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.grow{flex:1 1 180px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--och);outline-offset:1px}
+button{cursor:pointer;font-weight:600}.pri{background:var(--ind);color:#fff;border:0}.acc{background:var(--och);color:#1a1205;border:0}
+.note{color:var(--mute);font-size:13px}.msg{padding:10px 12px;border-radius:8px;background:#fff4e6;color:#5a3a10;margin-bottom:12px}
+.hide{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}.card h3{margin:0 0 4px;font-size:17px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.row .nm{font-weight:600}.row small{display:block;color:var(--mute);font-size:13px}
+.amts{display:flex;gap:6px}.amts input{width:72px;text-align:right}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}.ok{color:var(--ok);border:1px solid currentColor}.bad{color:var(--bad);border:1px solid currentColor}.nc{color:var(--mute);border:1px dashed currentColor}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}th{position:sticky;top:0;background:var(--card);z-index:2;font-size:13px;color:var(--mute)}
+.reg{min-width:900px}.reg .nmc{position:sticky;left:0;background:var(--card);z-index:1;min-width:150px;max-width:200px;white-space:normal;font-weight:600;border-right:1px solid var(--line)}.reg th.nmc{z-index:3}
+.reg input{width:54px;min-height:36px;text-align:right;padding:0 5px;font-size:15px}.reg input.e{border-color:#9fb3e6}.reg select{min-height:36px;padding:0 4px}
+.two{display:flex;flex-direction:column;gap:3px;align-items:center}.an{background:var(--och);color:#1a1205;font-weight:800;border-radius:6px;padding:1px 6px;font-size:12px}
+td.n{text-align:right}td input,td select{min-height:38px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,16px);display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:6}.foot b{font-size:20px}
+.login{max-width:420px;margin:8vh auto;padding:24px}.login h2{margin:0 0 6px}.login label{display:block;margin:10px 0 4px;font-weight:600}.login input{width:100%}.login button{width:100%;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Caisse de Bandiougoula</h1><div class="who" id="who"></div></div>
+  <span class="pill" id="perLbl">Promede</span>
+  <div class="stats hide" id="stats">
+    <div class="stat"><b id="sMem">–</b><span>membres</span></div>
+    <div class="stat"><b id="sOk">–</b><span>à jour</span></div>
+    <div class="stat"><b id="sRet">–</b><span>en retard</span></div>
+    <div class="stat"><b id="sNc">–</b><span>à vérifier</span></div>
+  </div>
+</header>
+
+<section id="vLogin" class="login card hide">
+  <h2 id="lTitle">Connexion</h2>
+  <p class="note" id="lNote">Réservé aux trésoriers et aux responsables de famille.</p>
+  <form id="fLogin">
+    <div id="lEmailBox"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="email" required></div>
+    <label for="lPass" id="lPassLbl">Mot de passe</label><input id="lPass" type="password" autocomplete="current-password" required minlength="6">
+    <button class="pri" id="lBtn">Se connecter</button>
+  </form>
+  <p class="note" style="margin-top:12px"><a href="#" id="lForgot">Mot de passe oublié ?</a></p>
+</section>
+
+<div id="app" class="hide">
+<nav>
+  <a href="#registre" data-v="registre">Registre</a>
+  <a href="#saisie" data-v="saisie">Saisie famille</a>
+  <a href="#tresorier" data-v="tresorier" class="tres">Trésorier</a>
+  <a href="#membres" data-v="membres" class="tres">Membres</a>
+  <a href="#retards" data-v="retards">Retards</a>
+</nav>
+<main>
+  <div id="warn" class="msg hide"></div>
+
+  <section id="v-registre">
+    <div class="bar"><input id="gSearch" class="grow" type="search" placeholder="Chercher un membre…"><select id="gFam" class="grow fam"></select></div>
+    <p class="note">Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d'un coup. Eau : Oui s'il doit payer l'eau. <span id="roNote"></span></p>
+    <div class="scroll"><table class="reg"><thead><tr><th class="nmc">Membre</th><th>Eau</th><th>Janv-Fév</th><th>Mars-Avr</th><th>Mai-Juin</th><th>Juil-Août</th><th>Sept-Oct</th><th>Annuelle</th><th>Mois non dus</th><th>Caisse</th><th>Reste eau</th></tr></thead><tbody id="gBody"></tbody></table></div>
+  </section>
+
+  <section id="v-saisie" class="hide">
+    <p class="note">Notez le montant donné par chaque membre. Pour ceux qui doivent l'eau, les 20 premiers euros vont à l'eau, le reste à la caisse (minimum 40 € : 20 € eau + 20 € caisse). Puis envoyez le dépôt. Le trésorier le valide quand il reçoit l'argent.</p>
+    <div class="bar"><select id="qFam" class="grow fam"></select><select id="qMode"><option>Espèces</option><option>Chèque</option><option>Orange Money</option><option>Wave</option><option>Virement</option></select></div>
+    <div class="bar"><input id="qSearch" class="grow" type="search" placeholder="Chercher un membre…"></div>
+    <div id="qList"></div>
+  </section>
+
+  <section id="v-tresorier" class="hide">
+    <h2>Dépôts à valider</h2><div id="tPend"></div>
+    <h2>Réglages</h2>
+    <div class="card"><div class="bar">
+      <label class="grow">Année<br><select id="cYear"></select></label>
+      <label class="grow">Période en cours<br><select id="cPer"></select></label></div>
+      <p class="note">Caisse : 10 € par mois de janvier à octobre (20 € par période). Eau : 1 090 € par personne.</p></div>
+  </section>
+
+  <section id="v-membres" class="hide">
+    <div class="bar"><input id="mSearch" class="grow" type="search" placeholder="Chercher un membre…"><select id="mFam" class="grow fam"></select><button id="mAdd">+ Nouveau membre</button></div>
+    <div class="scroll"><table><thead><tr><th>N°</th><th>Nom</th><th>Famille</th><th>Téléphone</th><th>Eau</th><th>Eau déjà payée</th></tr></thead><tbody id="mBody"></tbody></table></div>
+    <datalist id="famList"></datalist>
+  </section>
+
+  <section id="v-retards" class="hide">
+    <div class="bar"><button class="acc" id="rCopy">Copier la liste pour WhatsApp</button><span id="rCopied" class="note"></span></div>
+    <div id="rList"></div>
+  </section>
+</main>
+<div class="foot hide" id="foot"><div><span class="note">Total du dépôt</span><br><b id="fTot">0 €</b> <span class="note" id="fCount"></span></div><button class="pri" id="fSend">Envoyer au trésorier</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB=supabase.createClient('https://svnmlcndishxlwmwagpe.supabase.co','sb_publishable_upfrg73xpnHtf5pkG1zrSA_ULwnoVge');
+const PER=['Janv-Fév','Mars-Avr','Mai-Juin','Juil-Août','Sept-Oct'];
+const EAU=['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+const num=v=>{const s=String(v??'').replace(/[^0-9]/g,'');return s===''?null:+s};
+let me=null,isT=false,members=[],reg=[],pend=[],cfg={annee:2026,periode:5},draft={},recovery=false;
+
+function warn(s){$('warn').textContent=s;$('warn').classList.toggle('hide',!s)}
+const isEx=m=>String(m.eau_statut||'').startsWith('Exempt');
+const R=(id,y=cfg.annee)=>reg.find(r=>r.membre_id===id&&r.annee===y)||{membre_id:id,annee:y,caisse:[null,null,null,null,null],eau:[null,null,null,null,null],annuelle:false,mois_non_dus:0,_new:true};
+function calc(m){
+  const r=R(m.id);let pc=r.annuelle?100:0,known=!!r.annuelle||(r.mois_non_dus>0);
+  for(const v of r.caisse||[])if(v!=null){pc+=+v;known=true}
+  const due=Math.max(0,20*cfg.periode-10*(r.mois_non_dus||0)),rc=Math.max(0,due-pc);
+  let pe=+m.eau_deja_paye||0;for(const x of reg)if(x.membre_id===m.id)for(const v of x.eau||[])pe+=+v||0;
+  return{rc,av:Math.max(0,pc-due),re:isEx(m)?null:Math.max(0,1090-pe),st:rc===0?(pc>due?'av':'ok'):known?'bad':'nc'};
+}
+const tag=c=>c.st==='av'?`<span class="tag ok">en avance de ${eur(c.av)}</span>`:c.st==='ok'?'<span class="tag ok">à jour</span>':c.st==='bad'?`<span class="tag bad">reste ${eur(c.rc)}</span>`:'<span class="tag nc">à vérifier</span>';
+const match=(m,q,f)=>(!f||m.famille===f)&&(!q||(m.nom+' '+m.numero).toLowerCase().includes(q.toLowerCase()));
+
+/* ---------- auth ---------- */
+async function boot(){
+  const {data:{session}}=await SB.auth.getSession();
+  if(recovery||!session){showLogin();return}
+  me=session.user;
+  const {data:p}=await SB.from('profils').select('*').eq('user_id',me.id).maybeSingle();
+  if(!p){showLogin('Votre compte existe mais n\'a pas encore de rôle. Demandez au trésorier de vous l\'attribuer.');return}
+  isT=p.role==='tresorier';
+  $('who').innerHTML=`${esc(p.nom)} · ${isT?'Trésorier':'Responsable'}<button id="out">Sortir</button>`;
+  $('out').onclick=async()=>{await SB.auth.signOut();location.reload()};
+  document.querySelectorAll('.tres').forEach(a=>a.classList.toggle('hide',!isT));
+  $('roNote').textContent=isT?'':'(Lecture seule : seuls les trésoriers modifient le registre.)';
+  $('vLogin').classList.add('hide');$('app').classList.remove('hide');$('stats').classList.remove('hide');
+  await load();route();
+}
+function showLogin(note){
+  $('app').classList.add('hide');$('vLogin').classList.remove('hide');
+  if(recovery){$('lTitle').textContent='Choisissez votre mot de passe';$('lEmailBox').classList.add('hide');$('lEmail').required=false;$('lPassLbl').textContent='Nouveau mot de passe (6 caractères minimum)';$('lPass').autocomplete='new-password';$('lBtn').textContent='Enregistrer le mot de passe'}
+  if(note)$('lNote').textContent=note;
+}
+SB.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovery=true;showLogin()}});
+if(/type=(invite|recovery)/.test(location.hash))recovery=true;
+$('fLogin').onsubmit=async e=>{e.preventDefault();$('lBtn').disabled=true;
+  if(recovery){const{error}=await SB.auth.updateUser({password:$('lPass').value});$('lBtn').disabled=false;
+    if(error)return $('lNote').textContent='Erreur : '+error.message;recovery=false;history.replaceState(null,'',location.pathname);return boot()}
+  const{error}=await SB.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});$('lBtn').disabled=false;
+  if(error)return $('lNote').textContent='E-mail ou mot de passe incorrect.';boot();
+};
+$('lForgot').onclick=async e=>{e.preventDefault();const em=$('lEmail').value.trim();if(!em)return $('lNote').textContent='Écrivez d\'abord votre e-mail ci-dessus.';
+  const{error}=await SB.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('lNote').textContent=error?'Erreur : '+error.message:'Un e-mail vous a été envoyé pour choisir un nouveau mot de passe.'};
+
+/* ---------- données ---------- */
+async function load(){
+  const [a,b,c,d]=await Promise.all([SB.from('membres').select('*').eq('actif',true).order('numero'),SB.from('registre').select('*'),SB.from('paiements').select('*').eq('statut','attente').order('cree_le'),SB.from('reglages').select('*').eq('id',1).maybeSingle()]);
+  if(a.error)return warn('Chargement impossible : '+a.error.message);
+  members=a.data;reg=b.data||[];pend=c.data||[];if(d.data)cfg={annee:d.data.annee,periode:d.data.periode};render();
+}
+async function saveReg(r){const row={membre_id:r.membre_id,annee:r.annee,caisse:r.caisse,eau:r.eau,annuelle:r.annuelle,mois_non_dus:r.mois_non_dus};
+  const{error}=await SB.from('registre').upsert(row);if(error){warn('Non enregistré : '+error.message);return false}
+  const i=reg.findIndex(x=>x.membre_id===r.membre_id&&x.annee===r.annee);if(i<0)reg.push(row);else reg[i]=row;return true}
+
+/* ---------- affichage ---------- */
+function render(){
+  $('perLbl').textContent=PER[cfg.periode-1]+' '+cfg.annee;
+  const cs=members.map(m=>[m,calc(m)]);
+  $('sMem').textContent=members.length;
+  for(const[k,id]of[['ok','sOk'],['bad','sRet'],['nc','sNc']])$(id).textContent=cs.filter(x=>x[1].st===k||(k==='ok'&&x[1].st==='av')).length;
+  const fl=[...new Set(members.map(m=>m.famille).filter(Boolean))].sort(),fo='<option value="">Toutes les familles</option>'+fl.map(f=>`<option>${esc(f)}</option>`).join('');
+  document.querySelectorAll('select.fam').forEach(s=>{const v=s.value;s.innerHTML=fo;s.value=v});
+  $('famList').innerHTML=fl.map(f=>`<option value="${esc(f)}">`).join('');
+  $('cYear').innerHTML=[2025,2026,2027,2028].map(y=>`<option ${y==cfg.annee?'selected':''}>${y}</option>`).join('');
+  $('cPer').innerHTML=PER.map((p,i)=>`<option value="${i+1}" ${i+1==cfg.periode?'selected':''}>${p}</option>`).join('');
+  renderReg(cs);renderSaisie(cs);renderTres();renderMem();renderRet(cs);
+}
+function renderReg(cs){
+  const q=$('gSearch').value,f=$('gFam').value,dis=isT?'':'disabled';
+  $('gBody').innerHTML=cs.filter(([m])=>match(m,q,f)).map(([m,c])=>{const r=R(m.id),id=m.id;
+   return `<tr><td class="nmc">${esc(m.numero)}. ${esc(m.nom)}${r.annuelle?' <span class="an">Annuelle</span>':''}</td>
+   <td><select data-id="${id}" data-yn="1" ${dis}><option ${isEx(m)?'':'selected'}>Oui</option><option ${isEx(m)?'selected':''}>Non</option></select></td>
+   ${PER.map((p,i)=>`<td><div class="two"><input inputmode="numeric" data-id="${id}" data-r="caisse" data-i="${i}" value="${esc(r.caisse?.[i]??'')}" aria-label="Caisse ${p}" ${r.annuelle||!isT?'disabled':''}>${isEx(m)?'':`<input class="e" inputmode="numeric" data-id="${id}" data-r="eau" data-i="${i}" value="${esc(r.eau?.[i]??'')}" placeholder="eau" aria-label="Eau ${p}" ${dis}>`}</div></td>`).join('')}
+   <td style="text-align:center"><input type="checkbox" data-id="${id}" data-an="1" ${r.annuelle?'checked':''} ${dis} style="width:22px;min-height:22px"></td>
+   <td><input inputmode="numeric" data-id="${id}" data-mnd="1" value="${esc(r.mois_non_dus||0)}" ${dis}></td>
+   <td>${tag(c)}</td><td class="n">${c.re==null?'—':eur(c.re)}</td></tr>`}).join('');
+}
+function renderSaisie(cs){
+  const q=$('qSearch').value,f=$('qFam').value,l=cs.filter(([m])=>match(m,q,f)).slice(0,f?400:60);
+  $('qList').innerHTML=l.map(([m,c])=>`<div class="row"><div><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${tag(c)} · ${c.re==null?'eau exempté':'eau '+eur(c.re)}</small></div>
+   <div class="amts"><input inputmode="numeric" data-q="${m.id}" value="${esc(draft[m.id]??'')}" placeholder="montant" aria-label="Montant donné par ${esc(m.nom)}"></div><small class="note" id="sp${m.id}" style="grid-column:1/-1">${splitTxt(m)}</small></div>`).join('')+(f?'':'<p class="note">Choisissez votre famille ou cherchez un nom.</p>');
+  updFoot();
+}
+function split(m,a){a=+a||0;const c=calc(m);if(isEx(m)||c.re===0)return{caisse:a,eau:0};const e=Math.min(20,a,c.re);return{caisse:a-e,eau:e}}
+function splitTxt(m){const a=draft[m.id];if(!a)return '';const x=split(m,a);return `→ eau ${eur(x.eau)} · caisse ${eur(x.caisse)}`}
+function updFoot(){let t=0,n=0;for(const k in draft){const s=+draft[k]||0;if(s>0){t+=s;n++}}$('fTot').textContent=eur(t);$('fCount').textContent=n?`· ${n} membre(s)`:'';}
+function renderTres(){
+  const g={};for(const p of pend)(g[p.depot]??=[]).push(p);
+  $('tPend').innerHTML=Object.keys(g).length?Object.entries(g).map(([d,ps])=>{const t=ps.reduce((a,p)=>a+ +p.caisse+ +p.eau,0);
+   return `<div class="card"><h3>${eur(t)} · ${esc(ps[0].mode)}</h3><p class="note">${esc(new Date(ps[0].cree_le).toLocaleString('fr-FR'))} · ${ps.length} membre(s) · ${PER[ps[0].periode-1]} ${ps[0].annee}</p>
+   <details><summary>Détail</summary><table>${ps.map(p=>{const m=members.find(x=>x.id===p.membre_id);return `<tr><td>${esc(m?m.nom:p.membre_id)}</td><td class="n">${eur(p.caisse)}</td><td class="n">eau ${eur(p.eau)}</td></tr>`}).join('')}</table></details>
+   <div class="bar" style="margin-top:10px"><button class="pri" data-val="${esc(d)}">Valider l'argent reçu</button><button data-ref="${esc(d)}">Refuser</button></div></div>`}).join(''):'<p class="note">Aucun dépôt en attente.</p>';
+}
+function renderMem(){
+  if(!isT)return;const q=$('mSearch').value,f=$('mFam').value;
+  $('mBody').innerHTML=members.filter(m=>match(m,q,f)).map(m=>`<tr><td>${esc(m.numero)}</td><td><input data-m="${m.id}" data-f="nom" value="${esc(m.nom)}" style="width:220px"></td>
+   <td><input list="famList" data-m="${m.id}" data-f="famille" value="${esc(m.famille)}" placeholder="Famille" style="width:150px"></td>
+   <td><input type="tel" data-m="${m.id}" data-f="telephone" value="${esc(m.telephone)}" style="width:130px"></td>
+   <td><select data-m="${m.id}" data-f="eau_statut">${EAU.map(o=>`<option ${m.eau_statut===o?'selected':''}>${o}</option>`).join('')}</select></td>
+   <td><input inputmode="numeric" data-m="${m.id}" data-f="eau_deja_paye" value="${esc(m.eau_deja_paye)}" style="width:90px"></td></tr>`).join('');
+}
+function renderRet(cs){const r=cs.filter(x=>x[1].st==='bad').sort((a,b)=>b[1].rc-a[1].rc);
+  $('rList').innerHTML=r.length?`<p class="note">${r.length} membres · ${eur(r.reduce((a,x)=>a+x[1].rc,0))} à récupérer</p>`+r.map(([m,c])=>`<div class="row"><div><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${esc(m.famille||'Sans famille')}</small></div><span class="tag bad">${eur(c.rc)}</span></div>`).join(''):'<p class="note">Personne n\'est en retard.</p>'}
+
+/* ---------- actions ---------- */
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.q){const id=+t.dataset.q;draft[id]=num(t.value);const m=members.find(x=>x.id===id);if(m)$('sp'+id).textContent=splitTxt(m);updFoot()}
+  if(['gSearch','qSearch','mSearch'].includes(t.id))render();
+});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.classList.contains('fam'))return render();
+  if(t.id==='cYear'||t.id==='cPer'){const v={annee:+$('cYear').value,periode:+$('cPer').value};const{error}=await SB.from('reglages').update(v).eq('id',1);if(error)return warn(error.message);cfg=v;return render()}
+  const id=+t.dataset.id||+t.dataset.m;if(!id)return;const m=members.find(x=>x.id===id);if(!m)return;
+  if(t.dataset.yn){const v=t.value==='Oui'?'Due':(isEx(m)?m.eau_statut:'Exempté – né en France');const{error}=await SB.from('membres').update({eau_statut:v}).eq('id',id);if(error)return warn(error.message);m.eau_statut=v;return render()}
+  if(t.dataset.r||t.dataset.an||t.dataset.mnd){const r=structuredClone(R(id));
+    if(t.dataset.an)r.annuelle=t.checked;else if(t.dataset.mnd)r.mois_non_dus=Math.min(10,num(t.value)||0);else r[t.dataset.r][+t.dataset.i]=num(t.value);
+    if(await saveReg(r))render();return}
+  if(t.dataset.f){let v=t.value.trim();if(t.dataset.f==='eau_deja_paye')v=num(v)||0;const{error}=await SB.from('membres').update({[t.dataset.f]:v}).eq('id',id);if(error)return warn(error.message);m[t.dataset.f]=v;render()}
+});
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.val||t.dataset.ref){const d=t.dataset.val||t.dataset.ref;t.disabled=true;
+    for(const p of pend.filter(p=>p.depot===d)){
+      if(t.dataset.val){const r=structuredClone(R(p.membre_id,p.annee)),i=p.periode-1;
+        if(+p.caisse)r.caisse[i]=(+r.caisse[i]||0)+ +p.caisse;if(+p.eau)r.eau[i]=(+r.eau[i]||0)+ +p.eau;if(!await saveReg(r))return}
+      const{error}=await SB.from('paiements').update({statut:t.dataset.val?'valide':'refuse'}).eq('id',p.id);if(error)return warn(error.message)}
+    pend=pend.filter(p=>p.depot!==d);warn(t.dataset.val?'Dépôt validé et ajouté au registre.':'Dépôt refusé.');render()}
+  if(t.id==='rCopy'){const r=members.map(m=>[m,calc(m)]).filter(x=>x[1].st==='bad');
+    const txt=`Promede Bandiougoula – cotisations ${cfg.annee}\nMerci à tous ceux qui sont à jour 🙏\nReste à régler :\n`+r.map(([m,c])=>`• ${m.nom} : ${eur(c.rc)}`).join('\n');
+    try{await navigator.clipboard.writeText(txt);$('rCopied').textContent='Copié, collez-le dans WhatsApp.'}catch(x){$('rCopied').textContent='Copie impossible sur cet appareil.'}}
+  if(t.id==='mAdd'){const nom=window.prompt('Nom complet du nouveau membre ?');if(!nom)return;const n=Math.max(0,...members.map(m=>m.numero))+1;
+    const{data,error}=await SB.from('membres').insert({numero:n,nom:nom.trim()}).select().single();if(error)return warn(error.message);members.push(data);render()}
+});
+$('fSend').onclick=async()=>{
+  const lines=Object.entries(draft).filter(([,d])=>+d>0).map(([id,a])=>[id,split(members.find(x=>x.id===+id),a)]);if(!lines.length)return warn('Aucun montant saisi.');
+  const depot='d'+Date.now().toString(36);$('fSend').disabled=true;
+  const rows=lines.map(([id,d])=>({membre_id:+id,annee:cfg.annee,periode:cfg.periode,caisse:+d.caisse||0,eau:+d.eau||0,mode:$('qMode').value,depot}));
+  const{data,error}=await SB.from('paiements').insert(rows).select();$('fSend').disabled=false;
+  if(error)return warn('Envoi impossible : '+error.message);pend.push(...data);draft={};warn(`Dépôt envoyé (${rows.length} membre(s)). Le trésorier doit maintenant le valider.`);render();
+};
+function route(){let v=(location.hash||'#registre').slice(1);if(!isT&&(v==='tresorier'||v==='membres'))v='registre';
+  for(const s of['registre','saisie','tresorier','membres','retards'])$('v-'+s).classList.toggle('hide',s!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('foot').classList.toggle('hide',v!=='saisie');}
+addEventListener('hashchange',()=>{if(!/access_token|type=/.test(location.hash))route()});
+boot();
+}
+</script>
+</body>
+</html>
