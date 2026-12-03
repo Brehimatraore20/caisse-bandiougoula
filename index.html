@@ -49,7 +49,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
 <body>
 <header>
   <div class="top"><h1>Caisse de Bandiougoula</h1><div class="who" id="who"></div></div>
-  <span class="pill" id="perLbl">Promede</span>
+  <span class="pill" id="perLbl">Cotisations</span>
   <div class="stats hide" id="stats">
     <div class="stat"><b id="sMem">–</b><span>membres</span></div>
     <div class="stat"><b id="sOk">–</b><span>à jour</span></div>
@@ -255,7 +255,7 @@ document.addEventListener('click',async e=>{const t=e.target;
       const{error}=await SB.from('paiements').update({statut:t.dataset.val?'valide':'refuse'}).eq('id',p.id);if(error)return warn(error.message)}
     pend=pend.filter(p=>p.depot!==d);warn(t.dataset.val?'Dépôt validé et ajouté au registre.':'Dépôt refusé.');render()}
   if(t.id==='rCopy'){const r=members.map(m=>[m,calc(m)]).filter(x=>x[1].st==='bad');
-    const txt=`Promede Bandiougoula – cotisations ${cfg.annee}\nMerci à tous ceux qui sont à jour 🙏\nReste à régler :\n`+r.map(([m,c])=>`• ${m.nom} : ${eur(c.rc)}`).join('\n');
+    const txt=`Caisse de Bandiougoula – cotisations ${cfg.annee}\nMerci à tous ceux qui sont à jour 🙏\nReste à régler :\n`+r.map(([m,c])=>`• ${m.nom} : ${eur(c.rc)}`).join('\n');
     try{await navigator.clipboard.writeText(txt);$('rCopied').textContent='Copié, collez-le dans WhatsApp.'}catch(x){$('rCopied').textContent='Copie impossible sur cet appareil.'}}
   if(t.id==='mAdd'){const nom=window.prompt('Nom complet du nouveau membre ?');if(!nom)return;const n=Math.max(0,...members.map(m=>m.numero))+1;
     const{data,error}=await SB.from('membres').insert({numero:n,nom:nom.trim()}).select().single();if(error)return warn(error.message);members.push(data);render()}
