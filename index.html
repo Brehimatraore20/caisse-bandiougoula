@@ -365,6 +365,56 @@ function route(){let v=(location.hash||'#registre').slice(1);if(!isT&&(v==='tres
 addEventListener('hashchange',()=>{if(!/access_token|type=/.test(location.hash))route()});
 boot();
 }
+/* ---------- langue arabe ---------- */
+const AR={
+'Caisse de Bandiougoula':'صندوق بانديوغولا','Cotisations':'الاشتراكات','Registre':'السجل','Saisie famille':'إدخال العائلة','Trésorier':'أمين الصندوق','Familles':'العائلات','Membres':'الأعضاء','Retards':'المتأخرات','Sortir':'خروج',
+'Connexion':'تسجيل الدخول','E-mail':'البريد الإلكتروني','Mot de passe':'كلمة المرور','Se connecter':'دخول','Mot de passe oublié ?':'نسيت كلمة المرور؟','Réservé aux trésoriers et aux responsables de famille.':'مخصص لأمناء الصندوق ومسؤولي العائلات.',
+'Choisissez votre mot de passe':'اختر كلمة المرور','Enregistrer le mot de passe':'حفظ كلمة المرور','E-mail ou mot de passe incorrect.':'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+'Membre':'العضو','N°':'الرقم','Nom':'الاسم','Famille':'العائلة','Groupe':'المجموعة','Téléphone':'الهاتف','Caisse':'الصندوق','Eau':'الماء','eau':'الماء','Annuelle':'سنوي','Année':'السنة','Commentaire':'ملاحظة','Détail':'التفاصيل','Mois non dus':'أشهر غير مستحقة','Mois non dus (voyage)':'أشهر غير مستحقة (سفر)',
+'Eau déjà payée':'الماء المدفوع سابقاً','Eau payée':'الماء المدفوع','Reste eau':'الباقي للماء','Payé caisse':'المدفوع للصندوق','Paye l\'eau ?':'هل يدفع الماء؟','Oui':'نعم','Non':'لا','exempté':'معفى','eau exempté':'معفى من الماء',
+'Janv-Fév':'يناير-فبراير','Mars-Avr':'مارس-أبريل','Mai-Juin':'مايو-يونيو','Juil-Août':'يوليو-أغسطس','Sept-Oct':'سبتمبر-أكتوبر','Période en cours':'الفترة الحالية',
+'à jour':'مسدَّد','en avance':'مدفوع مسبقاً','en retard':'متأخر','à venir':'قادم','à vérifier':'للتحقق','Sans famille':'بدون عائلة','Tous les membres':'كل الأعضاء','Toutes les familles':'كل العائلات','Groupes':'المجموعات',
+'Espèces':'نقداً','Chèque':'شيك','Virement':'تحويل بنكي','Total du dépôt':'مجموع الإيداع','Envoyer au trésorier':'إرسال إلى أمين الصندوق','Dépôts à valider':'إيداعات للتأكيد','Aucun dépôt en attente.':'لا توجد إيداعات في الانتظار.','Refuser':'رفض','Valider l\'argent reçu':'تأكيد استلام المال',
+'Copier la liste pour WhatsApp':'نسخ القائمة لواتساب','Personne n\'est en retard.':'لا أحد متأخر.','Copié, collez-le dans WhatsApp.':'تم النسخ، الصقه في واتساب.','Copie impossible sur cet appareil.':'النسخ غير ممكن على هذا الجهاز.',
+'+ Nouveau membre':'+ عضو جديد','+ Créer la famille':'+ إنشاء العائلة','1. Créer une famille':'1. إنشاء عائلة','2. Choisir la famille et cocher ses membres':'2. اختيار العائلة وتحديد أفرادها','Afficher seulement les membres sans famille':'إظهار الأعضاء بدون عائلة فقط',
+'Ajouter la liste des membres du groupe':'إضافة قائمة أعضاء المجموعة','+ Ajouter ces membres au groupe':'+ إضافة هؤلاء الأعضاء إلى المجموعة','Un nom par ligne (prénom, nom de famille). Ils reçoivent un nouveau numéro et vont dans le groupe choisi en haut.':'اسم واحد في كل سطر (الاسم، اسم العائلة). يحصلون على رقم جديد ويدخلون المجموعة المختارة في الأعلى.',
+'Créez d\'abord une famille':'أنشئ عائلة أولاً','Choisissez votre famille ou cherchez un nom.':'اختر عائلتك أو ابحث عن اسم.','Chercher un membre…':'ابحث عن عضو…','Nom de la famille, ex. Famille Hatouma Mahamadou':'اسم العائلة، مثال: عائلة حاتوما محمدو',
+'Réglages':'الإعدادات','Caisse : 10 € par mois de janvier à octobre (20 € par période). Eau : 1 090 € par personne.':'الصندوق: 10 يورو شهرياً من يناير إلى أكتوبر (20 يورو لكل فترة). الماء: 1090 يورو للشخص.',
+'Caisse : 20 € par période (10 €/mois). Le commentaire est libre : Payé, Non payé, En voyage…':'الصندوق: 20 يورو لكل فترة (10 يورو شهرياً). الملاحظة حرة: مدفوع، غير مدفوع، في سفر…',
+'Payé 100 € d\'un coup (annuelle)':'دفع 100 يورو مرة واحدة (سنوي)','✍️ Tapez le montant dans la case puis touchez ailleurs : c\'est enregistré tout de suite.':'✍️ اكتب المبلغ في الخانة ثم المس مكاناً آخر: يُحفظ فوراً.','Payé / Non payé…':'مدفوع / غير مدفوع…',
+'💬 Assistant':'💬 المساعد','Assistant de la caisse':'مساعد الصندوق','Envoyer':'إرسال','Ex. Combien il me reste à payer pour l\'eau ?':'مثال: كم بقي عليّ أن أدفع للماء؟',
+'L\'assistant sera bientôt disponible. Il pourra répondre à vos questions sur vos cotisations, en français et plus tard en soninké.':'سيكون المساعد متاحاً قريباً. سيجيب عن أسئلتكم حول اشتراكاتكم.','L\'assistant n\'est pas encore activé par l\'association.':'لم تقم الجمعية بتفعيل المساعد بعد.',
+'Aucun montant saisi.':'لم يتم إدخال أي مبلغ.','Collez au moins un nom.':'ألصق اسماً واحداً على الأقل.','Payé':'مدفوع','Non payé':'غير مدفوع','Payé en partie':'مدفوع جزئياً','En voyage':'في سفر','En avance':'مدفوع مسبقاً','— Aucun groupe —':'— بدون مجموعة —'
+};
+const AR_RX=[
+ [/^Groupe (\d+) – (.+?)( \(\d+\))?$/,(m,a,b,c)=>`المجموعة ${a} – ${b}${c||''}`],
+ [/^Famille (.+?)( \(\d+\))?$/,(m,a,c)=>`عائلة ${a}${c||''}`],
+ [/^manque (.+)$/i,(m,a)=>`ناقص ${a}`],
+ [/^Non – (né en France|retraité|sans papiers)$/,(m,a)=>'لا – '+({'né en France':'مولود في فرنسا','retraité':'متقاعد','sans papiers':'بدون أوراق'})[a]],
+ [/^Exempté – (né en France|retraité|sans papiers)$/,(m,a)=>'معفى – '+({'né en France':'مولود في فرنسا','retraité':'متقاعد','sans papiers':'بدون أوراق'})[a]],
+ [/^(\d+) membre\(s\) dans ce groupe\.$/,(m,a)=>`${a} عضو في هذه المجموعة.`],
+ [/^(Période|Caisse) (\d{4})$/,(m,a,b)=>(a==='Période'?'الفترة ':'الصندوق ')+b],
+ [/^(\d+) membre\(s\) du groupe sans famille\..*$/,(m,a)=>`${a} عضو من المجموعة بدون عائلة. حدِّد الشخص لإضافته إلى العائلة المختارة.`]
+];
+let LANG='fr';try{LANG=localStorage.getItem('lang')||'fr'}catch(e){}
+function trAR(t){const k=t.trim();if(!k)return t;if(AR[k])return t.replace(k,AR[k]);for(const[rx,f]of AR_RX){const m=k.match(rx);if(m)return t.replace(k,f(...m))}return t}
+function applyAR(root){if(LANG!=='ar'||!root)return;
+  if(root.nodeType===3){const v=trAR(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v;return}
+  if(root.nodeType!==1)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const ns=[];while(n=w.nextNode())ns.push(n);
+  ns.forEach(x=>{if(x.parentNode&&/SCRIPT|STYLE|TEXTAREA/.test(x.parentNode.nodeName))return;const v=trAR(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v});
+  (root.querySelectorAll?[root,...root.querySelectorAll('[placeholder],[aria-label],[title]')]:[]).forEach(el=>{for(const a of['placeholder','aria-label','title']){const v=el.getAttribute&&el.getAttribute(a);if(v){const t=trAR(v);if(t!==v)el.setAttribute(a,t)}}});
+}
+function setupLang(){
+  const b=document.createElement('button');b.id='langBtn';b.textContent=LANG==='ar'?'Français':'العربية';
+  b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:40;border-radius:999px;padding:12px 16px;font-size:16px;background:#fff;border:1.5px solid #1F5F4A;color:#1F5F4A;box-shadow:0 2px 8px rgba(0,0,0,.15)';
+  b.onclick=()=>{try{localStorage.setItem('lang',LANG==='ar'?'fr':'ar')}catch(e){}location.reload()};document.body.appendChild(b);
+  if(LANG!=='ar')return;
+  document.documentElement.lang='ar';document.documentElement.dir='rtl';
+  applyAR(document.body);
+  new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(applyAR)}}).observe(document.body,{childList:true,subtree:true});
+}
+setupLang();
 </script>
 </body>
 </html>
