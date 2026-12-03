@@ -117,6 +117,9 @@ td.n{text-align:right}td input,td select{min-height:38px}
       <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fFree" style="min-height:20px;width:20px"> Afficher seulement les membres sans famille</label>
       <p class="note" id="fInfo"></p>
       <div id="fList"></div></div>
+    <div class="card"><h3>3. Groupe de cette famille</h3>
+      <p class="note">Rattachez la famille choisie au groupe de son chef. Tous ses membres suivent.</p>
+      <div class="bar"><select id="fGrp" class="grow"></select></div></div>
   </section>
 
   <section id="v-membres" class="hide">
@@ -158,7 +161,8 @@ function calc(m){
   return{rc,av:Math.max(0,pc-due),re:isEx(m)?null:Math.max(0,1090-pe),st:rc===0?(pc>due?'av':'ok'):known?'bad':'nc'};
 }
 const tag=c=>c.st==='av'?`<span class="tag ok">en avance de ${eur(c.av)}</span>`:c.st==='ok'?'<span class="tag ok">à jour</span>':c.st==='bad'?`<span class="tag bad">reste ${eur(c.rc)}</span>`:'<span class="tag nc">à vérifier</span>';
-const match=(m,q,f)=>(!f||m.famille===f)&&(!q||(m.nom+' '+m.numero).toLowerCase().includes(q.toLowerCase()));
+const GROUPES=['Groupe 1 – El Hadj Madiakha','Groupe 2 – El Hadj Madassa','Groupe 3 – Sirandou Mody','Groupe 4 – Bakary Diana','Groupe 5 – Mètèboulé Yéli','Groupe 6 – Goundo Mallé','Groupe 7 – Hatouma Mahamadou','Groupe 8 – Issa Magassa'];
+const match=(m,q,f)=>(!f||(f.startsWith('g:')?m.groupe===f.slice(2):m.famille===f))&&(!q||(m.nom+' '+m.numero).toLowerCase().includes(q.toLowerCase()));
 
 /* ---------- auth ---------- */
 async function boot(){
@@ -208,7 +212,7 @@ function render(){
   const cs=members.map(m=>[m,calc(m)]);
   $('sMem').textContent=members.length;
   for(const[k,id]of[['ok','sOk'],['bad','sRet'],['nc','sNc']])$(id).textContent=cs.filter(x=>x[1].st===k||(k==='ok'&&x[1].st==='av')).length;
-  const fl=[...new Set(members.map(m=>m.famille).filter(Boolean))].sort(),fo='<option value="">Toutes les familles</option>'+fl.map(f=>`<option>${esc(f)}</option>`).join('');
+  const fl=[...new Set(members.map(m=>m.famille).filter(Boolean))].sort(),fo='<option value="">Tous les membres</option><optgroup label="Groupes">'+GROUPES.map(g=>`<option value="g:${esc(g)}">${esc(g)} (${members.filter(m=>m.groupe===g).length})</option>`).join('')+'</optgroup><optgroup label="Familles">'+fl.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')+'</optgroup>';
   document.querySelectorAll('select.fam').forEach(s=>{const v=s.value;s.innerHTML=fo;s.value=v});
   $('famList').innerHTML=fl.map(f=>`<option value="${esc(f)}">`).join('');
   $('cYear').innerHTML=[2025,2026,2027,2028,2029,2030,2031].map(y=>`<option ${y==cfg.annee?'selected':''}>${y}</option>`).join('');
@@ -257,6 +261,7 @@ function renderFam(){
   const sans=members.filter(m=>!m.famille).length;
   $('fInfo').textContent=`${sans} membre(s) sans famille. Cochez une personne pour la mettre dans « ${sel||'…'} », décochez pour la retirer.`;
   const l=members.filter(m=>(!q||(m.nom+' '+m.numero).toLowerCase().includes(q))&&(!free||!m.famille||m.famille===sel));
+  {const cur=(members.find(m=>m.famille===sel)||{}).groupe||'';$('fGrp').innerHTML='<option value="">— Aucun groupe —</option>'+GROUPES.map(g=>`<option ${g===cur?'selected':''}>${esc(g)}</option>`).join('');$('fGrp').disabled=!sel||!members.some(m=>m.famille===sel)}
   $('fList').innerHTML=sel?l.map(m=>`<label class="row" style="cursor:pointer"><span><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${m.famille?esc(m.famille):'Sans famille'}</small></span><input type="checkbox" data-fam="${m.id}" ${m.famille===sel?'checked':''} style="width:26px;min-height:26px"></label>`).join(''):'';
 }
 let fy=null;
@@ -269,7 +274,7 @@ function fiche(id,y){y=+(y||fy||cfg.annee);fy=y;const m=members.find(x=>x.id===i
     const cm=(r.commentaires||[])[i]||'';const co=isT?`<input class="fcm" list="cmList" data-id="${id}" data-y="${y}" data-cm="${i}" value="${esc(cm)}" placeholder="Payé / Non payé…" aria-label="Commentaire ${p}">`:(cm?esc(cm):'—');
     return `<tr><td>${p}</td><td>${ci}</td><td>${ei}</td><td>${co}</td></tr>`}).join('');
   let eauTot=+m.eau_deja_paye||0;for(const x of reg)if(x.membre_id===id)for(const v of x.eau||[])eauTot+=+v||0;
-  $('fiche').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="font-size:22px">${esc(m.numero)}. ${esc(m.nom)}</h3><p class="note">${esc(m.famille||'Sans famille')}</p>${isT?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><b>Paye l'eau ?</b> <select data-id="${id}" data-f="eau_statut" style="min-height:40px;font-size:16px">${['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'].map(o=>`<option value="${o}" ${m.eau_statut===o?'selected':''}>${o==='Due'?'Oui':'Non – '+o.split('– ')[1]}</option>`).join('')}</select></label>`:`<p class="note">Eau : ${isEx(m)?'Non':'Oui'}</p>`}</div><button id="ovClose" aria-label="Fermer">✕</button></div>
+  $('fiche').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="font-size:22px">${esc(m.numero)}. ${esc(m.nom)}</h3><p class="note">${esc(m.famille||'Sans famille')}${m.groupe?' · '+esc(m.groupe):''}</p>${isT?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><b>Paye l'eau ?</b> <select data-id="${id}" data-f="eau_statut" style="min-height:40px;font-size:16px">${['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'].map(o=>`<option value="${o}" ${m.eau_statut===o?'selected':''}>${o==='Due'?'Oui':'Non – '+o.split('– ')[1]}</option>`).join('')}</select></label>`:`<p class="note">Eau : ${isEx(m)?'Non':'Oui'}</p>`}</div><button id="ovClose" aria-label="Fermer">✕</button></div>
    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><b>Année</b> <select id="fYear" data-fid="${id}" style="min-height:40px;font-size:17px">${[2025,2026,2027,2028,2029,2030,2031].map(a=>`<option ${a===y?'selected':''}>${a}</option>`).join('')}</select></label>
    <div class="big"><div><span class="note">Caisse ${y}</span><b>${cur?tag(c):'—'}</b></div><div><span class="note">Payé caisse</span><b>${eur(cumP)}</b></div><div><span class="note">Mois non dus</span><b>${nd}</b></div>
    <div><span class="note">Eau payée</span><b>${isEx(m)?'—':eur(eauTot)}</b></div><div><span class="note">Reste eau</span><b>${c.re==null?'exempté':eur(c.re)}</b></div></div>
@@ -290,8 +295,9 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.classList.contains('fam'))return render();
   if(t.id==='fSel'||t.id==='fFree')return renderFam();
+  if(t.id==='fGrp'){const f=$('fSel').value,g=t.value;if(!f)return;const{error}=await SB.from('membres').update({groupe:g}).eq('famille',f);if(error)return warn(error.message);members.forEach(m=>{if(m.famille===f)m.groupe=g});warn(g?`« ${f} » est maintenant dans le ${g}.`:`« ${f} » n'est plus dans un groupe.`);return render()}
   if(t.dataset.fam){const m=members.find(x=>x.id===+t.dataset.fam),f=t.checked?$('fSel').value:'';if(!m||(t.checked&&!f))return;
-    const{error}=await SB.from('membres').update({famille:f}).eq('id',m.id);if(error){t.checked=!t.checked;return warn(error.message)}m.famille=f;return render()}
+    const gp=f?((members.find(x=>x.famille===f&&x.groupe)||{}).groupe||''):'';const{error}=await SB.from('membres').update({famille:f,groupe:gp}).eq('id',m.id);if(error){t.checked=!t.checked;return warn(error.message)}m.famille=f;m.groupe=gp;return render()}
   if(t.id==='fYear')return;
   if(t.id==='cYear'||t.id==='cPer'){const v={annee:+$('cYear').value,periode:+$('cPer').value};const{error}=await SB.from('reglages').update(v).eq('id',1);if(error)return warn(error.message);cfg=v;return render()}
   const id=+t.dataset.id||+t.dataset.m;if(!id)return;const m=members.find(x=>x.id===id);if(!m)return;
