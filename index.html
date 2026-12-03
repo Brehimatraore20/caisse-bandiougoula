@@ -384,12 +384,19 @@ const AR={
 'Payé 100 € d\'un coup (annuelle)':'دفع 100 يورو مرة واحدة (سنوي)','✍️ Tapez le montant dans la case puis touchez ailleurs : c\'est enregistré tout de suite.':'✍️ اكتب المبلغ في الخانة ثم المس مكاناً آخر: يُحفظ فوراً.','Payé / Non payé…':'مدفوع / غير مدفوع…',
 '💬 Assistant':'💬 المساعد','Assistant de la caisse':'مساعد الصندوق','Envoyer':'إرسال','Ex. Combien il me reste à payer pour l\'eau ?':'مثال: كم بقي عليّ أن أدفع للماء؟',
 'L\'assistant sera bientôt disponible. Il pourra répondre à vos questions sur vos cotisations, en français et plus tard en soninké.':'سيكون المساعد متاحاً قريباً. سيجيب عن أسئلتكم حول اشتراكاتكم.','L\'assistant n\'est pas encore activé par l\'association.':'لم تقم الجمعية بتفعيل المساعد بعد.',
-'Aucun montant saisi.':'لم يتم إدخال أي مبلغ.','Collez au moins un nom.':'ألصق اسماً واحداً على الأقل.','Payé':'مدفوع','Non payé':'غير مدفوع','Payé en partie':'مدفوع جزئياً','En voyage':'في سفر','En avance':'مدفوع مسبقاً','— Aucun groupe —':'— بدون مجموعة —'
+'Aucun montant saisi.':'لم يتم إدخال أي مبلغ.','Collez au moins un nom.':'ألصق اسماً واحداً على الأقل.','Payé':'مدفوع','Non payé':'غير مدفوع','Payé en partie':'مدفوع جزئياً','En voyage':'في سفر','En avance':'مدفوع مسبقاً','— Aucun groupe —':'— بدون مجموعة —','membres':'الأعضاء','Due':'يدفع الماء','Orange Money':'أورانج ماني','Wave':'ويف',
+'Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d\'un coup. Eau : Oui s\'il doit payer l\'eau. Cliquez sur un nom pour voir sa fiche.':'لكل فترة: الخانة العليا = الصندوق، الخانة الزرقاء = الماء. «سنوي» = 100 يورو مدفوعة مرة واحدة. الماء: نعم إذا كان عليه دفع الماء. اضغط على الاسم لرؤية بطاقته.',
+'Notez le montant donné par chaque membre. Pour ceux qui doivent l\'eau, les 20 premiers euros vont à l\'eau, le reste à la caisse (minimum 40 € : 20 € eau + 20 € caisse). Puis envoyez le dépôt. Le trésorier le valide quand il reçoit l\'argent.':'سجّل المبلغ الذي دفعه كل عضو. لمن عليه دفع الماء، تذهب أول 20 يورو للماء والباقي للصندوق (الحد الأدنى 40 يورو: 20 للماء + 20 للصندوق). ثم أرسل الإيداع، ويؤكده أمين الصندوق عند استلام المال.'
 };
 const AR_RX=[
  [/^Groupe (\d+) – (.+?)( \(\d+\))?$/,(m,a,b,c)=>`المجموعة ${a} – ${b}${c||''}`],
- [/^Famille (.+?)( \(\d+\))?$/,(m,a,c)=>`عائلة ${a}${c||''}`],
  [/^manque (.+)$/i,(m,a)=>`ناقص ${a}`],
+ [/^Caisse Bandiougoula · (Trésorier|Responsable)(.*)$/,(m,a,b)=>'صندوق بانديوغولا · '+(a==='Trésorier'?'أمين الصندوق':'مسؤول')+b],
+ [/^(Janv-Fév|Mars-Avr|Mai-Juin|Juil-Août|Sept-Oct) (\d{4})$/,(m,a,b)=>AR[a]+' '+b],
+ [/^· eau exempté$/,()=>'· معفى من الماء'],
+ [/^· eau (.+)$/,(m,a)=>'· الماء '+a],
+ [/^Famille (.+?) · Groupe (\d+) – (.+)$/,(m,a,b,c)=>`عائلة ${a} · المجموعة ${b} – ${c}`],
+ [/^Famille (.+?)( \(\d+\))?$/,(m,a,c)=>`عائلة ${a}${c||''}`],
  [/^Non – (né en France|retraité|sans papiers)$/,(m,a)=>'لا – '+({'né en France':'مولود في فرنسا','retraité':'متقاعد','sans papiers':'بدون أوراق'})[a]],
  [/^Exempté – (né en France|retraité|sans papiers)$/,(m,a)=>'معفى – '+({'né en France':'مولود في فرنسا','retraité':'متقاعد','sans papiers':'بدون أوراق'})[a]],
  [/^(\d+) membre\(s\) dans ce groupe\.$/,(m,a)=>`${a} عضو في هذه المجموعة.`],
