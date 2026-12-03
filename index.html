@@ -138,6 +138,12 @@ td.n{text-align:right}td input,td select{min-height:38px}
   </section>
 </main>
 <div class="ov hide" id="ov"><div class="card" id="fiche"></div></div>
+<button id="iaBtn" class="hide" aria-label="Assistant" style="position:fixed;right:16px;bottom:16px;z-index:40;border-radius:999px;padding:14px 18px;font-size:16px;background:#1F5F4A;color:#fff;border:0;box-shadow:0 4px 14px rgba(0,0,0,.25)">💬 Assistant</button>
+<div class="ov hide" id="iaOv"><div class="card" style="max-width:520px;width:100%">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3>Assistant de la caisse</h3><button id="iaClose" aria-label="Fermer">✕</button></div>
+  <div id="iaLog" style="min-height:120px;max-height:50vh;overflow:auto;margin:10px 0"></div>
+  <div class="bar"><input id="iaQ" class="grow" placeholder="Ex. Combien il me reste à payer pour l'eau ?"><button class="pri" id="iaSend">Envoyer</button></div>
+</div></div>
 <div class="foot hide" id="foot"><div><span class="note">Total du dépôt</span><br><b id="fTot">0 €</b> <span class="note" id="fCount"></span></div><button class="pri" id="fSend">Envoyer au trésorier</button></div>
 </div>
 
@@ -204,7 +210,7 @@ $('lForgot').onclick=async e=>{e.preventDefault();const em=$('lEmail').value.tri
 async function load(){
   const [a,b,c,d]=await Promise.all([SB.from('membres').select('*').eq('actif',true).order('numero'),SB.from('registre').select('*'),SB.from('paiements').select('*').eq('statut','attente').order('cree_le'),SB.from('reglages').select('*').eq('id',1).maybeSingle()]);
   if(a.error)return warn('Chargement impossible : '+a.error.message);
-  members=a.data.sort((x,y)=>(x.groupe||'').localeCompare(y.groupe||'')||x.numero-y.numero);reg=b.data||[];pend=c.data||[];if(d.data)cfg={annee:d.data.annee,periode:d.data.periode};render();
+  members=a.data.sort((x,y)=>(x.groupe||'').localeCompare(y.groupe||'')||x.numero-y.numero);reg=b.data||[];pend=c.data||[];if(d.data)cfg={annee:d.data.annee,periode:d.data.periode,ia:!!d.data.ia_actif};render();$('iaBtn').classList.remove('hide');
 }
 async function saveReg(r){const row={membre_id:r.membre_id,annee:r.annee,caisse:r.caisse,eau:r.eau,commentaires:r.commentaires||['','','','',''],annuelle:r.annuelle,mois_non_dus:r.mois_non_dus};
   const{error}=await SB.from('registre').upsert(row);if(error){warn('Non enregistré : '+error.message);return false}
@@ -345,6 +351,14 @@ $('fSend').onclick=async()=>{
   const{data,error}=await SB.from('paiements').insert(rows).select();$('fSend').disabled=false;
   if(error)return warn('Envoi impossible : '+error.message);pend.push(...data);draft={};warn(`Dépôt envoyé (${rows.length} membre(s)). Le trésorier doit maintenant le valider.`);render();
 };
+/* ---------- assistant IA (prêt, activé par reglages.ia_actif) ---------- */
+function iaMsg(who,t){$('iaLog').insertAdjacentHTML('beforeend',`<p style="margin:6px 0;${who==='me'?'text-align:right':''}"><span style="display:inline-block;padding:8px 12px;border-radius:12px;background:${who==='me'?'#DCEFE6':'#F3EFE4'}">${esc(t)}</span></p>`);$('iaLog').scrollTop=1e9}
+$('iaBtn').onclick=()=>{$('iaOv').classList.remove('hide');if(!$('iaLog').children.length)iaMsg('ia',cfg.ia?'Bonjour ! Posez votre question sur la caisse ou l\'eau.':'L\'assistant sera bientôt disponible. Il pourra répondre à vos questions sur vos cotisations, en français et plus tard en soninké.')};
+$('iaClose').onclick=()=>$('iaOv').classList.add('hide');
+$('iaSend').onclick=async()=>{const q=$('iaQ').value.trim();if(!q)return;iaMsg('me',q);$('iaQ').value='';
+  if(!cfg.ia)return iaMsg('ia','L\'assistant n\'est pas encore activé par l\'association.');
+  try{const{data,error}=await SB.functions.invoke('assistant',{body:{question:q,annee:cfg.annee}});if(error)throw error;iaMsg('ia',data?.reponse||'Pas de réponse.')}catch(x){iaMsg('ia','L\'assistant ne répond pas pour le moment. Réessayez plus tard.')}};
+$('iaQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('iaSend').click()});
 function route(){let v=(location.hash||'#registre').slice(1);if(!isT&&(v==='tresorier'||v==='membres'||v==='familles'))v='registre';
   for(const s of['registre','saisie','tresorier','familles','membres','retards'])$('v-'+s).classList.toggle('hide',s!==v);
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('foot').classList.toggle('hide',v!=='saisie');}
