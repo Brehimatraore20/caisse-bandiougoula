@@ -74,6 +74,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
   <a href="#registre" data-v="registre">Registre</a>
   <a href="#saisie" data-v="saisie">Saisie famille</a>
   <a href="#tresorier" data-v="tresorier" class="tres">Trésorier</a>
+  <a href="#familles" data-v="familles" class="tres">Familles</a>
   <a href="#membres" data-v="membres" class="tres">Membres</a>
   <a href="#retards" data-v="retards">Retards</a>
 </nav>
@@ -102,6 +103,16 @@ td.n{text-align:right}td input,td select{min-height:38px}
       <p class="note">Caisse : 10 € par mois de janvier à octobre (20 € par période). Eau : 1 090 € par personne.</p></div>
   </section>
 
+  <section id="v-familles" class="hide">
+    <div class="card"><h3>1. Créer une famille</h3>
+      <div class="bar"><input id="fNew" class="grow" placeholder="Nom de la famille, ex. Famille Hatouma Mahamadou"><button class="pri" id="fCreate">+ Créer la famille</button></div></div>
+    <div class="card"><h3>2. Choisir la famille et cocher ses membres</h3>
+      <div class="bar"><select id="fSel" class="grow"></select><input id="fSearch" class="grow" type="search" placeholder="Chercher un membre…"></div>
+      <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fFree" style="min-height:20px;width:20px"> Afficher seulement les membres sans famille</label>
+      <p class="note" id="fInfo"></p>
+      <div id="fList"></div></div>
+  </section>
+
   <section id="v-membres" class="hide">
     <div class="bar"><input id="mSearch" class="grow" type="search" placeholder="Chercher un membre…"><select id="mFam" class="grow fam"></select><button id="mAdd">+ Nouveau membre</button></div>
     <div class="scroll"><table><thead><tr><th>N°</th><th>Nom</th><th>Famille</th><th>Téléphone</th><th>Eau</th><th>Eau déjà payée</th></tr></thead><tbody id="mBody"></tbody></table></div>
@@ -127,7 +138,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const num=v=>{const s=String(v??'').replace(/[^0-9]/g,'');return s===''?null:+s};
-let me=null,isT=false,members=[],reg=[],pend=[],cfg={annee:2026,periode:5},draft={},recovery=false;
+let extraFams=[],me=null,isT=false,members=[],reg=[],pend=[],cfg={annee:2026,periode:5},draft={},recovery=false;
 
 function warn(s){$('warn').textContent=s;$('warn').classList.toggle('hide',!s)}
 const isEx=m=>String(m.eau_statut||'').startsWith('Exempt');
@@ -195,7 +206,7 @@ function render(){
   $('famList').innerHTML=fl.map(f=>`<option value="${esc(f)}">`).join('');
   $('cYear').innerHTML=[2025,2026,2027,2028].map(y=>`<option ${y==cfg.annee?'selected':''}>${y}</option>`).join('');
   $('cPer').innerHTML=PER.map((p,i)=>`<option value="${i+1}" ${i+1==cfg.periode?'selected':''}>${p}</option>`).join('');
-  renderReg(cs);renderSaisie(cs);renderTres();renderMem();renderRet(cs);
+  renderReg(cs);renderSaisie(cs);renderTres();renderMem();renderRet(cs);renderFam();
 }
 function renderReg(cs){
   const q=$('gSearch').value,f=$('gFam').value,dis=isT?'':'disabled';
@@ -231,6 +242,16 @@ function renderMem(){
    <td><select data-m="${m.id}" data-f="eau_statut">${EAU.map(o=>`<option ${m.eau_statut===o?'selected':''}>${o}</option>`).join('')}</select></td>
    <td><input inputmode="numeric" data-m="${m.id}" data-f="eau_deja_paye" value="${esc(m.eau_deja_paye)}" style="width:90px"></td></tr>`).join('');
 }
+function renderFam(){
+  if(!isT)return;const all=[...new Set([...members.map(m=>m.famille).filter(Boolean),...extraFams])].sort();
+  const sel=$('fSel').value||all[0]||'';
+  $('fSel').innerHTML=all.length?all.map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(f)} (${members.filter(m=>m.famille===f).length})</option>`).join(''):'<option value="">Créez d\'abord une famille</option>';
+  const q=$('fSearch').value.toLowerCase(),free=$('fFree').checked;
+  const sans=members.filter(m=>!m.famille).length;
+  $('fInfo').textContent=`${sans} membre(s) sans famille. Cochez une personne pour la mettre dans « ${sel||'…'} », décochez pour la retirer.`;
+  const l=members.filter(m=>(!q||(m.nom+' '+m.numero).toLowerCase().includes(q))&&(!free||!m.famille||m.famille===sel));
+  $('fList').innerHTML=sel?l.map(m=>`<label class="row" style="cursor:pointer"><span><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${m.famille?esc(m.famille):'Sans famille'}</small></span><input type="checkbox" data-fam="${m.id}" ${m.famille===sel?'checked':''} style="width:26px;min-height:26px"></label>`).join(''):'';
+}
 function renderRet(cs){const r=cs.filter(x=>x[1].st==='bad').sort((a,b)=>b[1].rc-a[1].rc);
   $('rList').innerHTML=r.length?`<p class="note">${r.length} membres · ${eur(r.reduce((a,x)=>a+x[1].rc,0))} à récupérer</p>`+r.map(([m,c])=>`<div class="row"><div><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${esc(m.famille||'Sans famille')}</small></div><span class="tag bad">${eur(c.rc)}</span></div>`).join(''):'<p class="note">Personne n\'est en retard.</p>'}
 
@@ -238,9 +259,13 @@ function renderRet(cs){const r=cs.filter(x=>x[1].st==='bad').sort((a,b)=>b[1].rc
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.q){const id=+t.dataset.q;draft[id]=num(t.value);const m=members.find(x=>x.id===id);if(m)$('sp'+id).textContent=splitTxt(m);updFoot()}
   if(['gSearch','qSearch','mSearch'].includes(t.id))render();
+  if(t.id==='fSearch')renderFam();
 });
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.classList.contains('fam'))return render();
+  if(t.id==='fSel'||t.id==='fFree')return renderFam();
+  if(t.dataset.fam){const m=members.find(x=>x.id===+t.dataset.fam),f=t.checked?$('fSel').value:'';if(!m||(t.checked&&!f))return;
+    const{error}=await SB.from('membres').update({famille:f}).eq('id',m.id);if(error){t.checked=!t.checked;return warn(error.message)}m.famille=f;return render()}
   if(t.id==='cYear'||t.id==='cPer'){const v={annee:+$('cYear').value,periode:+$('cPer').value};const{error}=await SB.from('reglages').update(v).eq('id',1);if(error)return warn(error.message);cfg=v;return render()}
   const id=+t.dataset.id||+t.dataset.m;if(!id)return;const m=members.find(x=>x.id===id);if(!m)return;
   if(t.dataset.yn){const v=t.value==='Oui'?'Due':(isEx(m)?m.eau_statut:'Exempté – né en France');const{error}=await SB.from('membres').update({eau_statut:v}).eq('id',id);if(error)return warn(error.message);m.eau_statut=v;return render()}
@@ -259,6 +284,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='rCopy'){const r=members.map(m=>[m,calc(m)]).filter(x=>x[1].st==='bad');
     const txt=`Caisse de Bandiougoula – cotisations ${cfg.annee}\nMerci à tous ceux qui sont à jour 🙏\nReste à régler :\n`+r.map(([m,c])=>`• ${m.nom} : ${eur(c.rc)}`).join('\n');
     try{await navigator.clipboard.writeText(txt);$('rCopied').textContent='Copié, collez-le dans WhatsApp.'}catch(x){$('rCopied').textContent='Copie impossible sur cet appareil.'}}
+  if(t.id==='fCreate'){const f=$('fNew').value.trim();if(!f)return;if(!extraFams.includes(f))extraFams.push(f);$('fNew').value='';renderFam();$('fSel').value=f;renderFam();warn(`Famille « ${f} » créée. Cochez maintenant ses membres.`);return}
   if(t.id==='mAdd'){const nom=window.prompt('Nom complet du nouveau membre ?');if(!nom)return;const n=Math.max(0,...members.map(m=>m.numero))+1;
     const{data,error}=await SB.from('membres').insert({numero:n,nom:nom.trim()}).select().single();if(error)return warn(error.message);members.push(data);render()}
 });
@@ -269,8 +295,8 @@ $('fSend').onclick=async()=>{
   const{data,error}=await SB.from('paiements').insert(rows).select();$('fSend').disabled=false;
   if(error)return warn('Envoi impossible : '+error.message);pend.push(...data);draft={};warn(`Dépôt envoyé (${rows.length} membre(s)). Le trésorier doit maintenant le valider.`);render();
 };
-function route(){let v=(location.hash||'#registre').slice(1);if(!isT&&(v==='tresorier'||v==='membres'))v='registre';
-  for(const s of['registre','saisie','tresorier','membres','retards'])$('v-'+s).classList.toggle('hide',s!==v);
+function route(){let v=(location.hash||'#registre').slice(1);if(!isT&&(v==='tresorier'||v==='membres'||v==='familles'))v='registre';
+  for(const s of['registre','saisie','tresorier','familles','membres','retards'])$('v-'+s).classList.toggle('hide',s!==v);
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('foot').classList.toggle('hide',v!=='saisie');}
 addEventListener('hashchange',()=>{if(!/access_token|type=/.test(location.hash))route()});
 boot();
