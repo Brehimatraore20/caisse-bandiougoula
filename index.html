@@ -110,6 +110,13 @@ td.n{text-align:right}td input,td select{min-height:38px}
   </section>
 
   <section id="v-familles" class="hide">
+    <div class="card"><h3>Groupe</h3>
+      <div class="bar"><select id="fG" class="grow"></select></div>
+      <p class="note" id="fGInfo"></p></div>
+    <div class="card"><h3>Ajouter la liste des membres du groupe</h3>
+      <p class="note">Un nom par ligne (prénom, nom de famille). Ils reçoivent un nouveau numéro et vont dans le groupe choisi en haut.</p>
+      <textarea id="fBulk" rows="5" style="width:100%;font-size:16px;padding:8px;border:1.5px solid #c9b98f;border-radius:8px" placeholder="Ex.&#10;Moussa Diadie Traore&#10;Kadiatou Sikou Fadiga"></textarea>
+      <div class="bar"><button class="pri" id="fBulkAdd">+ Ajouter ces membres au groupe</button></div></div>
     <div class="card"><h3>1. Créer une famille</h3>
       <div class="bar"><input id="fNew" class="grow" placeholder="Nom de la famille, ex. Famille Hatouma Mahamadou"><button class="pri" id="fCreate">+ Créer la famille</button></div></div>
     <div class="card"><h3>2. Choisir la famille et cocher ses membres</h3>
@@ -117,9 +124,6 @@ td.n{text-align:right}td input,td select{min-height:38px}
       <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fFree" style="min-height:20px;width:20px"> Afficher seulement les membres sans famille</label>
       <p class="note" id="fInfo"></p>
       <div id="fList"></div></div>
-    <div class="card"><h3>3. Groupe de cette famille</h3>
-      <p class="note">Rattachez la famille choisie au groupe de son chef. Tous ses membres suivent.</p>
-      <div class="bar"><select id="fGrp" class="grow"></select></div></div>
   </section>
 
   <section id="v-membres" class="hide">
@@ -253,17 +257,22 @@ function renderMem(){
    <td><select data-m="${m.id}" data-f="eau_statut">${EAU.map(o=>`<option ${m.eau_statut===o?'selected':''}>${o}</option>`).join('')}</select></td>
    <td><input inputmode="numeric" data-m="${m.id}" data-f="eau_deja_paye" value="${esc(m.eau_deja_paye)}" style="width:90px"></td></tr>`).join('');
 }
+let fGsel='Groupe 7 – Hatouma Mahamadou';
 function renderFam(){
-  if(!isT)return;const all=[...new Set([...members.map(m=>m.famille).filter(Boolean),...extraFams])].sort();
-  const sel=$('fSel').value||all[0]||'';
-  $('fSel').innerHTML=all.length?all.map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(f)} (${members.filter(m=>m.famille===f).length})</option>`).join(''):'<option value="">Créez d\'abord une famille</option>';
+  if(!isT)return;
+  $('fG').innerHTML=GROUPES.map(g=>`<option ${g===fGsel?'selected':''}>${esc(g)} (${members.filter(m=>m.groupe===g).length})</option>`).join('');
+  const inG=members.filter(m=>m.groupe===fGsel);
+  $('fGInfo').textContent=inG.length?`${inG.length} membre(s) dans ce groupe.`:'Aucun membre pour l\'instant : ajoutez la liste du groupe ci-dessous.';
+  const all=[...new Set([...inG.map(m=>m.famille).filter(Boolean),...(extraFamsG[fGsel]||[])])].sort();
+  const prev=$('fSel').value,sel=all.includes(prev)?prev:(all[0]||'');
+  $('fSel').innerHTML=all.length?all.map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(f)} (${inG.filter(m=>m.famille===f).length})</option>`).join(''):'<option value="">Créez d\'abord une famille</option>';
   const q=$('fSearch').value.toLowerCase(),free=$('fFree').checked;
-  const sans=members.filter(m=>!m.famille).length;
-  $('fInfo').textContent=`${sans} membre(s) sans famille. Cochez une personne pour la mettre dans « ${sel||'…'} », décochez pour la retirer.`;
-  const l=members.filter(m=>(!q||(m.nom+' '+m.numero).toLowerCase().includes(q))&&(!free||!m.famille||m.famille===sel));
-  {const cur=(members.find(m=>m.famille===sel)||{}).groupe||'';$('fGrp').innerHTML='<option value="">— Aucun groupe —</option>'+GROUPES.map(g=>`<option ${g===cur?'selected':''}>${esc(g)}</option>`).join('');$('fGrp').disabled=!sel||!members.some(m=>m.famille===sel)}
+  const sans=inG.filter(m=>!m.famille).length;
+  $('fInfo').textContent=`${sans} membre(s) du groupe sans famille. Cochez une personne pour la mettre dans « ${sel||'…'} », décochez pour la retirer.`;
+  const l=inG.filter(m=>(!q||(m.nom+' '+m.numero).toLowerCase().includes(q))&&(!free||!m.famille||m.famille===sel));
   $('fList').innerHTML=sel?l.map(m=>`<label class="row" style="cursor:pointer"><span><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${m.famille?esc(m.famille):'Sans famille'}</small></span><input type="checkbox" data-fam="${m.id}" ${m.famille===sel?'checked':''} style="width:26px;min-height:26px"></label>`).join(''):'';
 }
+const extraFamsG={};
 let fy=null;
 function fiche(id,y){y=+(y||fy||cfg.annee);fy=y;const m=members.find(x=>x.id===id);if(!m)return;const r=R(id,y),c=calc(m),nd=r.mois_non_dus||0,cur=y===cfg.annee;
   let cumD=0,cumP=r.annuelle?100:0;
@@ -295,9 +304,9 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.classList.contains('fam'))return render();
   if(t.id==='fSel'||t.id==='fFree')return renderFam();
-  if(t.id==='fGrp'){const f=$('fSel').value,g=t.value;if(!f)return;const{error}=await SB.from('membres').update({groupe:g}).eq('famille',f);if(error)return warn(error.message);members.forEach(m=>{if(m.famille===f)m.groupe=g});warn(g?`« ${f} » est maintenant dans le ${g}.`:`« ${f} » n'est plus dans un groupe.`);return render()}
+  if(t.id==='fG'){fGsel=GROUPES.find(g=>t.value.startsWith(g))||fGsel;$('fSel').value='';return renderFam()}
   if(t.dataset.fam){const m=members.find(x=>x.id===+t.dataset.fam),f=t.checked?$('fSel').value:'';if(!m||(t.checked&&!f))return;
-    const gp=f?((members.find(x=>x.famille===f&&x.groupe)||{}).groupe||''):'';const{error}=await SB.from('membres').update({famille:f,groupe:gp}).eq('id',m.id);if(error){t.checked=!t.checked;return warn(error.message)}m.famille=f;m.groupe=gp;return render()}
+    const gp=m.groupe||fGsel;const{error}=await SB.from('membres').update({famille:f,groupe:gp}).eq('id',m.id);if(error){t.checked=!t.checked;return warn(error.message)}m.famille=f;m.groupe=gp;return render()}
   if(t.id==='fYear')return;
   if(t.id==='cYear'||t.id==='cPer'){const v={annee:+$('cYear').value,periode:+$('cPer').value};const{error}=await SB.from('reglages').update(v).eq('id',1);if(error)return warn(error.message);cfg=v;return render()}
   const id=+t.dataset.id||+t.dataset.m;if(!id)return;const m=members.find(x=>x.id===id);if(!m)return;
@@ -319,9 +328,15 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='rCopy'){const r=members.map(m=>[m,calc(m)]).filter(x=>x[1].st==='bad');
     const txt=`Caisse de Bandiougoula – cotisations ${cfg.annee}\nMerci à tous ceux qui sont à jour 🙏\nReste à régler :\n`+r.map(([m,c])=>`• ${m.nom} : ${eur(c.rc)}`).join('\n');
     try{await navigator.clipboard.writeText(txt);$('rCopied').textContent='Copié, collez-le dans WhatsApp.'}catch(x){$('rCopied').textContent='Copie impossible sur cet appareil.'}}
-  if(t.id==='fCreate'){const f=$('fNew').value.trim();if(!f)return;if(!extraFams.includes(f))extraFams.push(f);$('fNew').value='';renderFam();$('fSel').value=f;renderFam();warn(`Famille « ${f} » créée. Cochez maintenant ses membres.`);return}
+  if(t.id==='fCreate'){const f=$('fNew').value.trim();if(!f)return;(extraFamsG[fGsel]=extraFamsG[fGsel]||[]);if(!extraFamsG[fGsel].includes(f))extraFamsG[fGsel].push(f);$('fNew').value='';renderFam();$('fSel').value=f;renderFam();warn(`Famille « ${f} » créée. Cochez maintenant ses membres.`);return}
+  if(t.id==='fBulkAdd'){const names=$('fBulk').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!names.length)return warn('Collez au moins un nom.');
+    const known=new Set(members.map(m=>m.nom.toLowerCase()));const dup=names.filter(n=>known.has(n.toLowerCase()));
+    if(dup.length&&!confirm(`Déjà dans la liste : ${dup.join(', ')}. Les ajouter quand même ?`))return;
+    let n=Math.max(0,...members.map(m=>m.numero));const rows=names.map(nom=>({numero:++n,nom,groupe:fGsel}));t.disabled=true;
+    const{data,error}=await SB.from('membres').insert(rows).select();t.disabled=false;if(error)return warn(error.message);
+    members.push(...data);$('fBulk').value='';warn(`${data.length} membre(s) ajouté(s) au ${fGsel} (n°${data[0].numero} à ${data[data.length-1].numero}).`);return render()}
   if(t.id==='mAdd'){const nom=window.prompt('Nom complet du nouveau membre ?');if(!nom)return;const n=Math.max(0,...members.map(m=>m.numero))+1;
-    const{data,error}=await SB.from('membres').insert({numero:n,nom:nom.trim()}).select().single();if(error)return warn(error.message);members.push(data);render()}
+    const fv=$('mFam').value;const{data,error}=await SB.from('membres').insert({numero:n,nom:nom.trim(),groupe:fv.startsWith('g:')?fv.slice(2):''}).select().single();if(error)return warn(error.message);members.push(data);render()}
 });
 $('fSend').onclick=async()=>{
   const lines=Object.entries(draft).filter(([,d])=>+d>0).map(([id,a])=>[id,split(members.find(x=>x.id===+id),a)]);if(!lines.length)return warn('Aucun montant saisi.');
