@@ -119,6 +119,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
+const INIT_URL=location.hash+location.search;
 const SB=supabase.createClient('https://svnmlcndishxlwmwagpe.supabase.co','sb_publishable_upfrg73xpnHtf5pkG1zrSA_ULwnoVge');
 const PER=['Janv-Fév','Mars-Avr','Mai-Juin','Juil-Août','Sept-Oct'];
 const EAU=['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'];
@@ -144,6 +145,7 @@ const match=(m,q,f)=>(!f||m.famille===f)&&(!q||(m.nom+' '+m.numero).toLowerCase(
 /* ---------- auth ---------- */
 async function boot(){
   const {data:{session}}=await SB.auth.getSession();
+  if(recovery&&!session){recovery=false;showLogin('Le lien a expiré ou a déjà servi. Écrivez votre e-mail ci-dessous et cliquez sur « Mot de passe oublié ? » pour recevoir un nouveau lien.');return}
   if(recovery||!session){showLogin();return}
   me=session.user;
   const {data:p}=await SB.from('profils').select('*').eq('user_id',me.id).maybeSingle();
@@ -162,7 +164,7 @@ function showLogin(note){
   if(note)$('lNote').textContent=note;
 }
 SB.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovery=true;showLogin()}});
-if(/type=(invite|recovery)/.test(location.hash))recovery=true;
+if(/type=(invite|recovery|signup|magiclink)/.test(INIT_URL))recovery=true;
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('lBtn').disabled=true;
   if(recovery){const{error}=await SB.auth.updateUser({password:$('lPass').value});$('lBtn').disabled=false;
     if(error)return $('lNote').textContent='Erreur : '+error.message;recovery=false;history.replaceState(null,'',location.pathname);return boot()}
