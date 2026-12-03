@@ -48,6 +48,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
 .link{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.big div{background:var(--bg);border-radius:10px;padding:10px}.big b{display:block;font-size:20px}
 .login{max-width:420px;margin:8vh auto;padding:24px}.login h2{margin:0 0 6px}.login label{display:block;margin:10px 0 4px;font-weight:600}.login input{width:100%}.login button{width:100%;margin-top:14px}
+.fcm{width:100%;min-width:120px;min-height:40px;font-size:16px;padding:6px 8px;border:1.5px solid #c9b98f;border-radius:8px}
 .fin{width:80px;min-height:40px;font-size:17px;padding:6px 8px;border:1.5px solid #c9b98f;border-radius:8px}
 </style>
 </head>
@@ -148,7 +149,7 @@ let extraFams=[],me=null,isT=false,members=[],reg=[],pend=[],cfg={annee:2026,per
 
 function warn(s){$('warn').textContent=s;$('warn').classList.toggle('hide',!s)}
 const isEx=m=>String(m.eau_statut||'').startsWith('Exempt');
-const R=(id,y=cfg.annee)=>reg.find(r=>r.membre_id===id&&r.annee===y)||{membre_id:id,annee:y,caisse:[null,null,null,null,null],eau:[null,null,null,null,null],annuelle:false,mois_non_dus:0,_new:true};
+const R=(id,y=cfg.annee)=>reg.find(r=>r.membre_id===id&&r.annee===y)||{membre_id:id,annee:y,caisse:[null,null,null,null,null],eau:[null,null,null,null,null],commentaires:['','','','',''],annuelle:false,mois_non_dus:0,_new:true};
 function calc(m){
   const r=R(m.id);let pc=r.annuelle?100:0,known=!!r.annuelle||(r.mois_non_dus>0);
   for(const v of r.caisse||[])if(v!=null){pc+=+v;known=true}
@@ -197,7 +198,7 @@ async function load(){
   if(a.error)return warn('Chargement impossible : '+a.error.message);
   members=a.data;reg=b.data||[];pend=c.data||[];if(d.data)cfg={annee:d.data.annee,periode:d.data.periode};render();
 }
-async function saveReg(r){const row={membre_id:r.membre_id,annee:r.annee,caisse:r.caisse,eau:r.eau,annuelle:r.annuelle,mois_non_dus:r.mois_non_dus};
+async function saveReg(r){const row={membre_id:r.membre_id,annee:r.annee,caisse:r.caisse,eau:r.eau,commentaires:r.commentaires||['','','','',''],annuelle:r.annuelle,mois_non_dus:r.mois_non_dus};
   const{error}=await SB.from('registre').upsert(row);if(error){warn('Non enregistré : '+error.message);return false}
   const i=reg.findIndex(x=>x.membre_id===r.membre_id&&x.annee===r.annee);if(i<0)reg.push(row);else reg[i]=row;return true}
 
@@ -264,14 +265,15 @@ function fiche(id){const m=members.find(x=>x.id===id);if(!m)return;const r=R(id)
     const st=i>=cfg.periode?'<span class="note">à venir</span>':cumP>=cumD?(cumP>cumD?'<span class="tag ok">en avance</span>':'<span class="tag ok">à jour</span>'):`<span class="tag bad">manque ${eur(cumD-cumP)}</span>`;
     const ci=isT&&!r.annuelle?`<input class="fin" inputmode="decimal" data-id="${id}" data-r="caisse" data-i="${i}" value="${esc(v??'')}" placeholder="20" aria-label="Caisse ${p}">`:(r.annuelle&&i===0?'100 € (annuelle)':v!=null?eur(v):'—');
     const ei=isEx(m)?'—':isT?`<input class="fin" inputmode="decimal" data-id="${id}" data-r="eau" data-i="${i}" value="${esc(e??'')}" placeholder="0" aria-label="Eau ${p}">`:(e!=null?eur(e):'—');
-    return `<tr><td>${p}</td><td>${ci}</td><td>${ei}</td><td>${st}</td></tr>`}).join('');
+    const cm=(r.commentaires||[])[i]||'';const co=isT?`<input class="fcm" list="cmList" data-id="${id}" data-cm="${i}" value="${esc(cm)}" placeholder="Payé / Non payé…" aria-label="Commentaire ${p}">`:(cm?esc(cm):'—');
+    return `<tr><td>${p}</td><td>${ci}</td><td>${ei}</td><td>${co}</td></tr>`}).join('');
   let eauTot=+m.eau_deja_paye||0;for(const x of reg)if(x.membre_id===id)for(const v of x.eau||[])eauTot+=+v||0;
-  $('fiche').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="font-size:22px">${esc(m.numero)}. ${esc(m.nom)}</h3><p class="note">${esc(m.famille||'Sans famille')} · Eau : ${esc(m.eau_statut)}</p></div><button id="ovClose" aria-label="Fermer">✕</button></div>
+  $('fiche').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="font-size:22px">${esc(m.numero)}. ${esc(m.nom)}</h3><p class="note">${esc(m.famille||'Sans famille')}</p>${isT?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><b>Paye l'eau ?</b> <select data-id="${id}" data-f="eau_statut" style="min-height:40px;font-size:16px">${['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'].map(o=>`<option value="${o}" ${m.eau_statut===o?'selected':''}>${o==='Due'?'Oui':'Non – '+o.split('– ')[1]}</option>`).join('')}</select></label>`:`<p class="note">Eau : ${isEx(m)?'Non':'Oui'}</p>`}</div><button id="ovClose" aria-label="Fermer">✕</button></div>
    <div class="big"><div><span class="note">Caisse ${cfg.annee}</span><b>${tag(c)}</b></div><div><span class="note">Payé caisse</span><b>${eur(cumP)}</b></div><div><span class="note">Mois non dus</span><b>${nd}</b></div>
    <div><span class="note">Eau payée</span><b>${isEx(m)?'—':eur(eauTot)}</b></div><div><span class="note">Reste eau</span><b>${c.re==null?'exempté':eur(c.re)}</b></div></div>
-   <table class="fi"><thead><tr><th>Période ${cfg.annee}</th><th>Caisse</th><th>Eau</th><th>Situation</th></tr></thead><tbody>${rows}</tbody></table>
+   <table class="fi"><thead><tr><th>Période ${cfg.annee}</th><th>Caisse</th><th>Eau</th><th>Commentaire</th></tr></thead><tbody>${rows}</tbody></table>
    ${isT?`<div style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-id="${id}" data-an="1" ${r.annuelle?'checked':''} style="width:22px;min-height:22px"> Payé 100 € d'un coup (annuelle)</label><label style="display:flex;gap:8px;align-items:center">Mois non dus (voyage) <input class="fin" inputmode="numeric" data-id="${id}" data-mnd="1" value="${nd||''}" placeholder="0" style="width:60px"></label></div><p class="note">✍️ Tapez le montant dans la case puis touchez ailleurs : c'est enregistré tout de suite.</p>`:''}
-   <p class="note">Caisse : 20 € par période (10 €/mois). « Situation » compare le total payé au total dû jusqu'à cette période.</p>`;
+   <p class="note">Caisse : 20 € par période (10 €/mois). Le commentaire est libre : Payé, Non payé, En voyage…</p><datalist id="cmList"><option value="Payé"><option value="Non payé"><option value="Payé en partie"><option value="En voyage"><option value="En avance"></datalist>`;
   $('ov').classList.remove('hide');$('ovClose').onclick=()=>$('ov').classList.add('hide');}
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')$('ov').classList.add('hide')});
 function renderRet(cs){const r=cs.filter(x=>x[1].st==='bad').sort((a,b)=>b[1].rc-a[1].rc);
@@ -291,10 +293,11 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='cYear'||t.id==='cPer'){const v={annee:+$('cYear').value,periode:+$('cPer').value};const{error}=await SB.from('reglages').update(v).eq('id',1);if(error)return warn(error.message);cfg=v;return render()}
   const id=+t.dataset.id||+t.dataset.m;if(!id)return;const m=members.find(x=>x.id===id);if(!m)return;
   if(t.dataset.yn){const v=t.value==='Oui'?'Due':(isEx(m)?m.eau_statut:'Exempté – né en France');const{error}=await SB.from('membres').update({eau_statut:v}).eq('id',id);if(error)return warn(error.message);m.eau_statut=v;return render()}
+  if(t.dataset.cm!=null){const r=structuredClone(R(id));r.commentaires=[...(r.commentaires||['','','','',''])];r.commentaires[+t.dataset.cm]=t.value.trim();if(await saveReg(r)){render();if(!$('ov').classList.contains('hide'))fiche(id)}return}
   if(t.dataset.r||t.dataset.an||t.dataset.mnd){const r=structuredClone(R(id));
     if(t.dataset.an)r.annuelle=t.checked;else if(t.dataset.mnd)r.mois_non_dus=Math.min(10,num(t.value)||0);else r[t.dataset.r][+t.dataset.i]=num(t.value);
     if(await saveReg(r)){render();if(!$('ov').classList.contains('hide'))fiche(id)}return}
-  if(t.dataset.f){let v=t.value.trim();if(t.dataset.f==='eau_deja_paye')v=num(v)||0;const{error}=await SB.from('membres').update({[t.dataset.f]:v}).eq('id',id);if(error)return warn(error.message);m[t.dataset.f]=v;render()}
+  if(t.dataset.f){let v=t.value.trim();if(t.dataset.f==='eau_deja_paye')v=num(v)||0;const{error}=await SB.from('membres').update({[t.dataset.f]:v}).eq('id',id);if(error)return warn(error.message);m[t.dataset.f]=v;render();if(!$('ov').classList.contains('hide'))fiche(id)}
 });
 document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.fiche)return fiche(+t.dataset.fiche);
