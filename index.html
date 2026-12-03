@@ -43,6 +43,10 @@ th,td{padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap;ver
 .two{display:flex;flex-direction:column;gap:3px;align-items:center}.an{background:var(--och);color:#1a1205;font-weight:800;border-radius:6px;padding:1px 6px;font-size:12px}
 td.n{text-align:right}td input,td select{min-height:38px}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,16px);display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:6}.foot b{font-size:20px}
+.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.ov .card{max-width:640px;width:100%;margin:0}.fi td,.fi th{text-align:right}.fi td:first-child,.fi th:first-child{text-align:left}
+.link{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline dotted}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.big div{background:var(--bg);border-radius:10px;padding:10px}.big b{display:block;font-size:20px}
 .login{max-width:420px;margin:8vh auto;padding:24px}.login h2{margin:0 0 6px}.login label{display:block;margin:10px 0 4px;font-weight:600}.login input{width:100%}.login button{width:100%;margin-top:14px}
 </style>
 </head>
@@ -83,7 +87,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
 
   <section id="v-registre">
     <div class="bar"><input id="gSearch" class="grow" type="search" placeholder="Chercher un membre…"><select id="gFam" class="grow fam"></select></div>
-    <p class="note">Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d'un coup. Eau : Oui s'il doit payer l'eau. <span id="roNote"></span></p>
+    <p class="note">Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d'un coup. Eau : Oui s'il doit payer l'eau. Cliquez sur un nom pour voir sa fiche. <span id="roNote"></span></p>
     <div class="scroll"><table class="reg"><thead><tr><th class="nmc">Membre</th><th>Eau</th><th>Janv-Fév</th><th>Mars-Avr</th><th>Mai-Juin</th><th>Juil-Août</th><th>Sept-Oct</th><th>Annuelle</th><th>Mois non dus</th><th>Caisse</th><th>Reste eau</th></tr></thead><tbody id="gBody"></tbody></table></div>
   </section>
 
@@ -124,6 +128,7 @@ td.n{text-align:right}td input,td select{min-height:38px}
     <div id="rList"></div>
   </section>
 </main>
+<div class="ov hide" id="ov"><div class="card" id="fiche"></div></div>
 <div class="foot hide" id="foot"><div><span class="note">Total du dépôt</span><br><b id="fTot">0 €</b> <span class="note" id="fCount"></span></div><button class="pri" id="fSend">Envoyer au trésorier</button></div>
 </div>
 
@@ -211,7 +216,7 @@ function render(){
 function renderReg(cs){
   const q=$('gSearch').value,f=$('gFam').value,dis=isT?'':'disabled';
   $('gBody').innerHTML=cs.filter(([m])=>match(m,q,f)).map(([m,c])=>{const r=R(m.id),id=m.id;
-   return `<tr><td class="nmc">${esc(m.numero)}. ${esc(m.nom)}${r.annuelle?' <span class="an">Annuelle</span>':''}</td>
+   return `<tr><td class="nmc"><button class="link" data-fiche="${id}">${esc(m.numero)}. ${esc(m.nom)}</button>${r.annuelle?' <span class="an">Annuelle</span>':''}</td>
    <td><select data-id="${id}" data-yn="1" ${dis}><option ${isEx(m)?'':'selected'}>Oui</option><option ${isEx(m)?'selected':''}>Non</option></select></td>
    ${PER.map((p,i)=>`<td><div class="two"><input inputmode="numeric" data-id="${id}" data-r="caisse" data-i="${i}" value="${esc(r.caisse?.[i]??'')}" aria-label="Caisse ${p}" ${r.annuelle||!isT?'disabled':''}>${isEx(m)?'':`<input class="e" inputmode="numeric" data-id="${id}" data-r="eau" data-i="${i}" value="${esc(r.eau?.[i]??'')}" placeholder="eau" aria-label="Eau ${p}" ${dis}>`}</div></td>`).join('')}
    <td style="text-align:center"><input type="checkbox" data-id="${id}" data-an="1" ${r.annuelle?'checked':''} ${dis} style="width:22px;min-height:22px"></td>
@@ -220,7 +225,7 @@ function renderReg(cs){
 }
 function renderSaisie(cs){
   const q=$('qSearch').value,f=$('qFam').value,l=cs.filter(([m])=>match(m,q,f)).slice(0,f?400:60);
-  $('qList').innerHTML=l.map(([m,c])=>`<div class="row"><div><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${tag(c)} · ${c.re==null?'eau exempté':'eau '+eur(c.re)}</small></div>
+  $('qList').innerHTML=l.map(([m,c])=>`<div class="row"><div><button class="link nm" data-fiche="${m.id}">${esc(m.numero)}. ${esc(m.nom)}</button><small>${tag(c)} · ${c.re==null?'eau exempté':'eau '+eur(c.re)}</small></div>
    <div class="amts"><input inputmode="numeric" data-q="${m.id}" value="${esc(draft[m.id]??'')}" placeholder="montant" aria-label="Montant donné par ${esc(m.nom)}"></div><small class="note" id="sp${m.id}" style="grid-column:1/-1">${splitTxt(m)}</small></div>`).join('')+(f?'':'<p class="note">Choisissez votre famille ou cherchez un nom.</p>');
   updFoot();
 }
@@ -252,8 +257,21 @@ function renderFam(){
   const l=members.filter(m=>(!q||(m.nom+' '+m.numero).toLowerCase().includes(q))&&(!free||!m.famille||m.famille===sel));
   $('fList').innerHTML=sel?l.map(m=>`<label class="row" style="cursor:pointer"><span><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${m.famille?esc(m.famille):'Sans famille'}</small></span><input type="checkbox" data-fam="${m.id}" ${m.famille===sel?'checked':''} style="width:26px;min-height:26px"></label>`).join(''):'';
 }
+function fiche(id){const m=members.find(x=>x.id===id);if(!m)return;const r=R(id),c=calc(m),nd=r.mois_non_dus||0;
+  let cumD=0,cumP=r.annuelle?100:0;
+  const rows=PER.map((p,i)=>{cumD=Math.max(0,20*(i+1)-10*nd);const v=r.caisse?.[i],e=r.eau?.[i];if(v!=null)cumP+=+v;
+    const st=i>=cfg.periode?'<span class="note">à venir</span>':cumP>=cumD?(cumP>cumD?'<span class="tag ok">en avance</span>':'<span class="tag ok">à jour</span>'):`<span class="tag bad">manque ${eur(cumD-cumP)}</span>`;
+    return `<tr><td>${p}</td><td>${r.annuelle&&i===0?'100 € (annuelle)':v!=null?eur(v):'—'}</td><td>${isEx(m)?'—':e!=null?eur(e):'—'}</td><td>${st}</td></tr>`}).join('');
+  let eauTot=+m.eau_deja_paye||0;for(const x of reg)if(x.membre_id===id)for(const v of x.eau||[])eauTot+=+v||0;
+  $('fiche').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="font-size:22px">${esc(m.numero)}. ${esc(m.nom)}</h3><p class="note">${esc(m.famille||'Sans famille')} · Eau : ${esc(m.eau_statut)}</p></div><button id="ovClose" aria-label="Fermer">✕</button></div>
+   <div class="big"><div><span class="note">Caisse ${cfg.annee}</span><b>${tag(c)}</b></div><div><span class="note">Payé caisse</span><b>${eur(cumP)}</b></div><div><span class="note">Mois non dus</span><b>${nd}</b></div>
+   <div><span class="note">Eau payée</span><b>${isEx(m)?'—':eur(eauTot)}</b></div><div><span class="note">Reste eau</span><b>${c.re==null?'exempté':eur(c.re)}</b></div></div>
+   <table class="fi"><thead><tr><th>Période ${cfg.annee}</th><th>Caisse</th><th>Eau</th><th>Situation</th></tr></thead><tbody>${rows}</tbody></table>
+   <p class="note">Caisse : 20 € par période (10 €/mois). « Situation » compare le total payé au total dû jusqu'à cette période.</p>`;
+  $('ov').classList.remove('hide');$('ovClose').onclick=()=>$('ov').classList.add('hide');}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')$('ov').classList.add('hide')});
 function renderRet(cs){const r=cs.filter(x=>x[1].st==='bad').sort((a,b)=>b[1].rc-a[1].rc);
-  $('rList').innerHTML=r.length?`<p class="note">${r.length} membres · ${eur(r.reduce((a,x)=>a+x[1].rc,0))} à récupérer</p>`+r.map(([m,c])=>`<div class="row"><div><span class="nm">${esc(m.numero)}. ${esc(m.nom)}</span><small>${esc(m.famille||'Sans famille')}</small></div><span class="tag bad">${eur(c.rc)}</span></div>`).join(''):'<p class="note">Personne n\'est en retard.</p>'}
+  $('rList').innerHTML=r.length?`<p class="note">${r.length} membres · ${eur(r.reduce((a,x)=>a+x[1].rc,0))} à récupérer</p>`+r.map(([m,c])=>`<div class="row"><div><button class="link nm" data-fiche="${m.id}">${esc(m.numero)}. ${esc(m.nom)}</button><small>${esc(m.famille||'Sans famille')}</small></div><span class="tag bad">${eur(c.rc)}</span></div>`).join(''):'<p class="note">Personne n\'est en retard.</p>'}
 
 /* ---------- actions ---------- */
 document.addEventListener('input',e=>{const t=e.target;
@@ -275,6 +293,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.f){let v=t.value.trim();if(t.dataset.f==='eau_deja_paye')v=num(v)||0;const{error}=await SB.from('membres').update({[t.dataset.f]:v}).eq('id',id);if(error)return warn(error.message);m[t.dataset.f]=v;render()}
 });
 document.addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.fiche)return fiche(+t.dataset.fiche);
   if(t.dataset.val||t.dataset.ref){const d=t.dataset.val||t.dataset.ref;t.disabled=true;
     for(const p of pend.filter(p=>p.depot===d)){
       if(t.dataset.val){const r=structuredClone(R(p.membre_id,p.annee)),i=p.periode-1;
