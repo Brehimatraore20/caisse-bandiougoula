@@ -90,7 +90,8 @@ td.n{text-align:right}td input,td select{min-height:38px}
   <section id="v-registre">
     <div class="bar"><input id="gSearch" class="grow" type="search" placeholder="Chercher un membre…"><select id="gFam" class="grow fam"></select></div>
     <p class="note">Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d'un coup. Eau : Oui s'il doit payer l'eau. Cliquez sur un nom pour voir sa fiche. <span id="roNote"></span></p>
-    <div class="scroll"><table class="reg"><thead><tr><th class="nmc">Membre</th><th>Eau</th><th>Janv-Fév</th><th>Mars-Avr</th><th>Mai-Juin</th><th>Juil-Août</th><th>Sept-Oct</th><th>Annuelle</th><th>Mois non dus</th><th>Caisse</th><th>Reste eau</th></tr></thead><tbody id="gBody"></tbody></table></div>
+    <div class="scroll"><table class="reg"><thead><tr><th class="nmc">Membre</th><th>Eau</th><th>Janv-Fév</th><th>Mars-Avr</th><th>Mai-Juin</th><th>Juil-Août</th><th>Sept-Oct</th><th>Annuelle</th><th>Mois non dus</th><th>Caisse</th><th>Reste eau</th><th>Total payé</th></tr></thead><tbody id="gBody"></tbody><tfoot id="gFoot"></tfoot></table></div>
+    <div class="card" id="gTot"></div>
   </section>
 
   <section id="v-saisie" class="hide">
@@ -237,7 +238,28 @@ function renderReg(cs){
    ${PER.map((p,i)=>`<td><div class="two"><input inputmode="numeric" data-id="${id}" data-r="caisse" data-i="${i}" value="${esc(r.caisse?.[i]??'')}" aria-label="Caisse ${p}" ${r.annuelle||!isT?'disabled':''}>${isEx(m)?'':`<input class="e" inputmode="numeric" data-id="${id}" data-r="eau" data-i="${i}" value="${esc(r.eau?.[i]??'')}" placeholder="eau" aria-label="Eau ${p}" ${dis}>`}</div></td>`).join('')}
    <td style="text-align:center"><input type="checkbox" data-id="${id}" data-an="1" ${r.annuelle?'checked':''} ${dis} style="width:22px;min-height:22px"></td>
    <td><input inputmode="numeric" data-id="${id}" data-mnd="1" value="${esc(r.mois_non_dus||0)}" ${dis}></td>
-   <td>${tag(c)}</td><td class="n">${c.re==null?'—':eur(c.re)}</td></tr>`}).join('');
+   <td>${tag(c)}</td><td class="n">${c.re==null?'—':eur(c.re)}</td><td class="n"><b>${eur(paid(m).t)}</b></td></tr>`}).join('');
+  const shown=cs.filter(([m])=>match(m,q,f)).map(([m])=>m);renderTotals(shown,f);
+}
+function paid(m,y=cfg.annee){const r=R(m.id,y);const pc=r.caisse||[],pe=r.eau||[];const per=PER.map((_,i)=>({c:+pc[i]||0,e:+pe[i]||0}));
+  const c=(r.annuelle?100:0)+per.reduce((a,x)=>a+x.c,0),e=per.reduce((a,x)=>a+x.e,0);return{c,e,t:c+e,per,an:r.annuelle?100:0}}
+function sumOf(list){const o={n:list.length,c:0,e:0,t:0,per:PER.map(()=>({c:0,e:0})),an:0};for(const m of list){const p=paid(m);o.c+=p.c;o.e+=p.e;o.t+=p.t;o.an+=p.an;p.per.forEach((x,i)=>{o.per[i].c+=x.c;o.per[i].e+=x.e})}return o}
+function renderTotals(shown,f){
+  const s=sumOf(shown);
+  $('gFoot').innerHTML=`<tr style="background:#F3EFE4;font-weight:700"><td class="nmc">Sous-total (${s.n} membres)</td><td></td>${s.per.map(x=>`<td class="n"><div>${eur(x.c)}</div><div style="color:#2b6cb0">${eur(x.e)}</div></td>`).join('')}<td class="n">${s.an?eur(s.an):''}</td><td></td><td class="n">${eur(s.c)}</td><td class="n" style="color:#2b6cb0">${eur(s.e)}</td><td class="n">${eur(s.t)}</td></tr>`;
+  const row=(lab,o,bold)=>`<tr${bold?' style="font-weight:700;background:#F3EFE4"':''}><td>${esc(lab)}</td><td class="n">${o.n}</td><td class="n">${eur(o.c)}</td><td class="n">${eur(o.e)}</td><td class="n"><b>${eur(o.t)}</b></td></tr>`;
+  const head='<thead><tr><th></th><th>Membres</th><th>Caisse</th><th>Eau</th><th>Total</th></tr></thead>';
+  const grp=f&&f.startsWith('g:')?f.slice(2):'';
+  const famSrc=grp?members.filter(m=>m.groupe===grp):(f?members.filter(m=>m.famille===f):members);
+  const fams=[...new Set(famSrc.map(m=>m.famille||''))].sort((a,b)=>(a===''?1:b===''?-1:a.localeCompare(b)));
+  $('gTot').innerHTML=`<h3>Totaux ${cfg.annee}</h3>
+   <p class="note">Argent enregistré (caisse + eau), mis à jour à chaque saisie.</p>
+   <h4 style="margin:12px 0 6px">Par famille${grp?' – '+esc(grp):''}</h4>
+   <div class="scroll"><table>${head}<tbody>${fams.map(fa=>row(fa||'Sans famille',sumOf(famSrc.filter(m=>(m.famille||'')===fa)))).join('')}${row('Sous-total',sumOf(famSrc),true)}</tbody></table></div>
+   <h4 style="margin:16px 0 6px">Par groupe</h4>
+   <div class="scroll"><table>${head}<tbody>${GROUPES.map(g=>row(g,sumOf(members.filter(m=>m.groupe===g)))).join('')}${members.some(m=>!GROUPES.includes(m.groupe))?row('Sans groupe',sumOf(members.filter(m=>!GROUPES.includes(m.groupe)))):''}</tbody></table></div>
+   <h4 style="margin:16px 0 6px">Toute l'association</h4>
+   <div class="scroll"><table>${head}<tbody>${row('Total association',sumOf(members),true)}</tbody></table></div>`;
 }
 function renderSaisie(cs){
   const q=$('qSearch').value,f=$('qFam').value,l=cs.filter(([m])=>match(m,q,f)).slice(0,f?400:60);
@@ -384,13 +406,16 @@ const AR={
 'Payé 100 € d\'un coup (annuelle)':'دفع 100 يورو مرة واحدة (سنوي)','✍️ Tapez le montant dans la case puis touchez ailleurs : c\'est enregistré tout de suite.':'✍️ اكتب المبلغ في الخانة ثم المس مكاناً آخر: يُحفظ فوراً.','Payé / Non payé…':'مدفوع / غير مدفوع…',
 '💬 Assistant':'💬 المساعد','Assistant de la caisse':'مساعد الصندوق','Envoyer':'إرسال','Ex. Combien il me reste à payer pour l\'eau ?':'مثال: كم بقي عليّ أن أدفع للماء؟',
 'L\'assistant sera bientôt disponible. Il pourra répondre à vos questions sur vos cotisations, en français et plus tard en soninké.':'سيكون المساعد متاحاً قريباً. سيجيب عن أسئلتكم حول اشتراكاتكم.','L\'assistant n\'est pas encore activé par l\'association.':'لم تقم الجمعية بتفعيل المساعد بعد.',
-'Aucun montant saisi.':'لم يتم إدخال أي مبلغ.','Collez au moins un nom.':'ألصق اسماً واحداً على الأقل.','Payé':'مدفوع','Non payé':'غير مدفوع','Payé en partie':'مدفوع جزئياً','En voyage':'في سفر','En avance':'مدفوع مسبقاً','— Aucun groupe —':'— بدون مجموعة —','membres':'الأعضاء','Due':'يدفع الماء','Orange Money':'أورانج ماني','Wave':'ويف',
+'Aucun montant saisi.':'لم يتم إدخال أي مبلغ.','Collez au moins un nom.':'ألصق اسماً واحداً على الأقل.','Payé':'مدفوع','Non payé':'غير مدفوع','Payé en partie':'مدفوع جزئياً','En voyage':'في سفر','En avance':'مدفوع مسبقاً','— Aucun groupe —':'— بدون مجموعة —','Total payé':'مجموع المدفوع','Total':'المجموع','Sous-total':'المجموع الفرعي','Par groupe':'حسب المجموعة','Toute l\'association':'كل الجمعية','Total association':'مجموع الجمعية','Sans groupe':'بدون مجموعة','Argent enregistré (caisse + eau), mis à jour à chaque saisie.':'المال المسجل (الصندوق + الماء)، يُحدَّث عند كل إدخال.','membres':'الأعضاء','Due':'يدفع الماء','Orange Money':'أورانج ماني','Wave':'ويف',
 'Par période : case du haut = caisse, case bleue = eau. « Annuelle » = 100 € payés d\'un coup. Eau : Oui s\'il doit payer l\'eau. Cliquez sur un nom pour voir sa fiche.':'لكل فترة: الخانة العليا = الصندوق، الخانة الزرقاء = الماء. «سنوي» = 100 يورو مدفوعة مرة واحدة. الماء: نعم إذا كان عليه دفع الماء. اضغط على الاسم لرؤية بطاقته.',
 'Notez le montant donné par chaque membre. Pour ceux qui doivent l\'eau, les 20 premiers euros vont à l\'eau, le reste à la caisse (minimum 40 € : 20 € eau + 20 € caisse). Puis envoyez le dépôt. Le trésorier le valide quand il reçoit l\'argent.':'سجّل المبلغ الذي دفعه كل عضو. لمن عليه دفع الماء، تذهب أول 20 يورو للماء والباقي للصندوق (الحد الأدنى 40 يورو: 20 للماء + 20 للصندوق). ثم أرسل الإيداع، ويؤكده أمين الصندوق عند استلام المال.'
 };
 const AR_RX=[
  [/^Groupe (\d+) – (.+?)( \(\d+\))?$/,(m,a,b,c)=>`المجموعة ${a} – ${b}${c||''}`],
  [/^manque (.+)$/i,(m,a)=>`ناقص ${a}`],
+ [/^Sous-total \((\d+) membres\)$/,(m,a)=>`المجموع الفرعي (${a} عضو)`],
+ [/^Totaux (\d{4})$/,(m,a)=>`المجاميع ${a}`],
+ [/^Par famille(.*)$/,(m,a)=>'حسب العائلة'+a],
  [/^Caisse Bandiougoula · (Trésorier|Responsable)(.*)$/,(m,a,b)=>'صندوق بانديوغولا · '+(a==='Trésorier'?'أمين الصندوق':'مسؤول')+b],
  [/^(Janv-Fév|Mars-Avr|Mai-Juin|Juil-Août|Sept-Oct) (\d{4})$/,(m,a,b)=>AR[a]+' '+b],
  [/^· eau exempté$/,()=>'· معفى من الماء'],
