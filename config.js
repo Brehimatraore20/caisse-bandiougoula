@@ -1,0 +1,4 @@
+window.CAISSE_CONFIG = {
+  supabaseUrl: "https://kqeaecyjriibsjvpkrwr.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtxZWFlY3lqcmlpYnNqdnBrcndyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNjAwMDgsImV4cCI6MjExMjczNjAwOH0.gzVxaDqUmtNl0F_4y3wipYBRTK3gzdtATaOvgEOuoRQ"
+};
