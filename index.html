@@ -139,13 +139,14 @@ td input,td select{width:100%;min-height:40px}
     <div class="card" id="tSum"></div>
     <h2>Accès à l'application</h2>
     <div class="card">
-      <p class="note">Seules les personnes ajoutées ici peuvent se connecter. Trésorier : tout gérer. Responsable de famille : voir les listes et envoyer des dépôts. Elles créent ensuite leur mot de passe avec « Première connexion ».</p>
+      <p class="note">Seules les personnes ajoutées ici peuvent se connecter. Trésorier : tout gérer. Administrateur de groupe : voir et saisir la liste de son groupe seulement (ajouter des membres, les modifier, envoyer des dépôts). Responsable de famille : voir les listes et envoyer des dépôts. Elles créent ensuite leur mot de passe avec « Première connexion ».</p>
       <div id="aList"></div>
       <div class="bar" style="margin-top:10px">
         <input id="aName" class="grow" placeholder="Prénom et nom">
         <select id="aCc"><option value="33">🇫🇷 +33</option><option value="223">🇲🇱 +223</option></select>
         <input id="aId" class="grow" placeholder="Téléphone ou e-mail">
-        <select id="aRole"><option value="responsable">Responsable de famille</option><option value="tresorier">Trésorier</option></select>
+        <select id="aRole"><option value="responsable">Responsable de famille</option><option value="admin">Administrateur de groupe</option><option value="tresorier">Trésorier</option></select>
+        <input id="aGrp" class="grow hide" list="grpList" placeholder="Nom du groupe (ex. Hatouma Mahamadou)">
         <button class="pri" id="aAdd">Ajouter</button>
       </div>
     </div>
@@ -163,6 +164,17 @@ td input,td select{width:100%;min-height:40px}
     <div class="bar">
       <input id="mSearch" class="grow" type="search" placeholder="Chercher un membre…">
       <select id="mFam" class="grow"></select>
+    </div>
+    <div class="card hide" id="nmCard">
+      <h3>Ajouter un membre</h3>
+      <p class="note" id="nmHelp">Le numéro est donné automatiquement : le suivant dans le groupe.</p>
+      <div class="bar">
+        <input id="nmNom" class="grow" placeholder="Prénom et nom">
+        <input id="nmFam" class="grow" list="famList" placeholder="Famille">
+        <input id="nmGrp" class="grow" list="grpList" placeholder="Groupe">
+        <select id="nmEau"></select>
+        <button class="pri" id="nmAdd">Ajouter</button>
+      </div>
     </div>
     <p class="note">Modifiez directement : famille ; eau (exemptés : nés en France, retraités, sans papiers) ; eau déjà payée ; mois non dus cette année (voyage, nouvel arrivant) ; caisse déjà payée cette année avant l'application. Un membre sans aucune information reste « à vérifier », pas « en retard ».</p>
     <table class="stack"><thead><tr><th>N°</th><th>Membre</th><th>Groupe</th><th>Famille</th><th>Eau</th><th>Eau déjà payée</th><th>Mois non dus</th><th>Caisse déjà payée (hors appli)</th><th>Caisse</th><th>Reste eau</th></tr></thead><tbody id="mBody"></tbody></table>
@@ -195,7 +207,7 @@ const PER=['Janv-Fév','Mars-Avr','Mai-Juin','Juil-Août','Sept-Oct'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
-let db=null, members=[], pays=[], cfg={annee:2026,periode:5}, draft={};
+let db=null, members=[], pays=[], cfg={annee:2026,periode:5}, draft={}, MYG='';
 try{$('qName').value=localStorage.getItem('pm_name')||''}catch(e){}
 
 const due=m=>Math.max(0,20*cfg.periode-10*(+(m.exempt||{})[cfg.annee]||0));
@@ -304,7 +316,7 @@ function renderTres(){
 function renderMem(cs){
   const q=$('mSearch').value,f=$('mFam').value;
   $('mBody').innerHTML=cs.filter(([m])=>match(m,q,f)).map(([m,c])=>`<tr><td>${esc(m.n)}</td><td>${esc(m.nom)}</td>
-   <td><input list="grpList" data-id="${esc(m.id)}" data-f="groupe" value="${esc(m.groupe||'')}" placeholder="Groupe"></td>
+   <td><input list="grpList" data-id="${esc(m.id)}" data-f="groupe" value="${esc(m.groupe||'')}" placeholder="Groupe" ${MYG?'disabled':''}></td>
    <td><input list="famList" data-id="${esc(m.id)}" data-f="famille" value="${esc(m.famille||'')}" placeholder="Famille"></td>
    <td><select data-id="${esc(m.id)}" data-f="eau">${EAU.map(o=>`<option ${(m.eau||'Due')===o||(o.endsWith('papiers')&&m.eau==='Exempté')?'selected':''}>${o}</option>`).join('')}</select></td>
    <td><input inputmode="numeric" data-id="${esc(m.id)}" data-f="eauDeja" value="${esc(m.eauDeja||0)}"></td>
@@ -373,6 +385,18 @@ const normPhone=(raw,cc)=>{let d=String(raw||'').replace(/\D/g,'');if(!d)return'
 const identOf=(v,cc)=>String(v||'').includes('@')?String(v).trim().toLowerCase():normPhone(v,cc);
 const mailOf=id=>id.includes('@')?id:id+'@'+PHONE_DOMAIN;
 let sb=null,ME=null,access=[];
+const roleLbl=a=>a.role==='tresorier'?'Trésorier':a.groupe?'Administrateur · groupe '+a.groupe:'Responsable';
+$('aRole').addEventListener('change',()=>$('aGrp').classList.toggle('hide',$('aRole').value!=='admin'));
+$('nmEau').innerHTML=EAU.map(o=>`<option>${o}</option>`).join('');
+$('nmAdd').onclick=async()=>{
+  if(!db)return;const nom=$('nmNom').value.trim(),groupe=MYG||$('nmGrp').value.trim();
+  if(!nom)return warn('Indiquez le prénom et le nom du membre.');if(!groupe)return warn('Indiquez le groupe du membre.');
+  const n=members.filter(m=>(m.groupe||'')===groupe).reduce((a,m)=>Math.max(a,+m.n||0),0)+1;
+  $('nmAdd').disabled=true;
+  try{await db.collection('membres').add({n,nom,famille:$('nmFam').value.trim(),groupe,eau:$('nmEau').value});
+    warn(nom+' a été ajouté(e) avec le numéro '+n+' dans le groupe '+groupe+'.');$('nmNom').value=''}
+  catch(x){warn('Ajout impossible (droits insuffisants ? la mise à jour de la base a-t-elle été faite ?).')}
+  $('nmAdd').disabled=false};
 try{if(CFG.supabaseUrl&&!/COLLER/.test(CFG.supabaseUrl))sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey)}catch(e){}
 const subs=[];
 async function fetchColl(c){const r=await sb.from('docs').select('id,data').eq('coll',c);if(r.error)throw r.error;return r.data}
@@ -405,9 +429,11 @@ $('lForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 const isTres=()=>ME&&ME.role==='tresorier';
 async function loadAccess(){if(!isTres())return;const r=await sb.from('acces').select('*').order('full_name');access=r.data||[];
-  $('aList').innerHTML=access.length?'<table>'+access.map(a=>`<tr><td>${esc(a.full_name||'')}<br><small class="note">${esc(a.identifier.includes('@')?a.identifier:'+'+a.identifier)}</small></td><td>${a.role==='tresorier'?'Trésorier':'Responsable'}</td><td class="n">${a.protege?'':`<button data-del="${esc(a.identifier)}">Retirer</button>`}</td></tr>`).join('')+'</table>':'<p class="note">Personne pour l\'instant.</p>'}
+  $('aList').innerHTML=access.length?'<table>'+access.map(a=>`<tr><td>${esc(a.full_name||'')}<br><small class="note">${esc(a.identifier.includes('@')?a.identifier:'+'+a.identifier)}</small></td><td>${esc(roleLbl(a))}</td><td class="n">${a.protege?'':`<button data-del="${esc(a.identifier)}">Retirer</button>`}</td></tr>`).join('')+'</table>':'<p class="note">Personne pour l\'instant.</p>'}
 $('aAdd').onclick=async()=>{const id=identOf($('aId').value,$('aCc').value),n=$('aName').value.trim();if(!id||!n)return warn('Indiquez le nom et le numéro (ou l\'e-mail).');
-  const r=await sb.from('acces').insert({identifier:id,full_name:n,role:$('aRole').value});if(r.error)return warn('Ajout impossible : '+r.error.message);$('aId').value='';$('aName').value='';warn(n+' a été ajouté(e). Il ou elle peut faire « Première connexion ».');loadAccess()};
+  const role=$('aRole').value,g=$('aGrp').value.trim();if(role==='admin'&&!g)return warn('Indiquez le groupe que cette personne va gérer.');
+  const row={identifier:id,full_name:n,role:role==='admin'?'responsable':role};if(role==='admin')row.groupe=g;
+  const r=await sb.from('acces').insert(row);if(r.error)return warn('Ajout impossible : '+r.error.message+(/groupe/.test(r.error.message)?' — lancez d\'abord le script de mise à jour de la base.':''));$('aId').value='';$('aName').value='';$('aGrp').value='';warn(n+' a été ajouté(e). Il ou elle peut faire « Première connexion ».');loadAccess()};
 document.addEventListener('click',async e=>{const d=e.target.dataset&&e.target.dataset.del;if(!d)return;if(!confirmDel(e.target))return;const r=await sb.from('acces').delete().eq('identifier',d);if(r.error)warn('Retrait impossible.');loadAccess()});
 function confirmDel(b){if(b.dataset.sure)return true;b.dataset.sure='1';b.textContent='Confirmer';return false}
 async function start(){
@@ -415,10 +441,13 @@ async function start(){
   if(!session){$('login').classList.remove('hide');lRender();return}
   const r=await sb.from('acces').select('*').eq('identifier',(session.user.user_metadata||{}).identifier||session.user.email).maybeSingle();
   ME=r.data;if(!ME){await sb.auth.signOut();$('login').classList.remove('hide');lErr('Votre accès a été retiré par le trésorier.');lRender();return}
-  $('login').classList.add('hide');$('who').textContent=(ME.full_name||'')+' · '+(isTres()?'Trésorier':'Responsable');
+  MYG=isTres()?'':(ME.groupe||'');
+  $('login').classList.add('hide');$('who').textContent=(ME.full_name||'')+' · '+roleLbl(ME);
   if(!isTres())document.querySelector('nav a[data-v=tresorier]').style.display='none';
+  if(isTres()||MYG)$('nmCard').classList.remove('hide');
+  if(MYG){$('nmGrp').value=MYG;$('nmGrp').disabled=true;$('nmHelp').textContent='Le membre est ajouté dans votre groupe ('+MYG+'), avec le numéro suivant.'}
   db=shim;
-  db.collection('membres').orderBy('n').onSnapshot(s=>{$('sync').textContent='';members=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>warn('Lecture des membres impossible ('+e.code+').'));
+  db.collection('membres').orderBy('n').onSnapshot(s=>{$('sync').textContent='';members=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!MYG||(m.groupe||'')===MYG);render()},e=>warn('Lecture des membres impossible ('+e.code+').'));
   db.collection('paiements').onSnapshot(s=>{pays=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>warn('Lecture des paiements impossible ('+e.code+').'));
   db.doc('config/main').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={annee:+d.annee||2027,periode:+d.periode||1}}render()});
   loadAccess();
