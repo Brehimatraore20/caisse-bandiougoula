@@ -235,9 +235,10 @@ function atPer(m,y,i){const R=regY(m,y);let c=+R.c[i]||0,e=+R.e[i]||0;if(i===0&&
   for(const p of pays)if(p.membre===m.id&&p.statut==='valide'&&p.annee==y&&p.periode==i+1){c+=+p.caisse||0;e+=+p.eau||0}
   return{c,e}}
 const grp=m=>m.groupe||'Sans groupe';
-const GROUPES=['El Hadj Madiakha','El Hadj Madassa','Sirandou Mody','Bakary Diana','Mètèboulé Yéli','Goundo Mallé','Hatouma Mahamadou','Issa Magassa'];
+const CHEFS=['El Hadj Madiakha','El Hadj Madassa','Sirandou Mody','Bakary Diana','Mètèboulé Yéli','Goundo Mallé','Hatouma Mahamadou','Issa Magassa'];
+const GROUPES=CHEFS.map((c,i)=>'Groupe '+(i+1)+' – '+c);
 const gNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const gIdx=x=>{const n=gNorm(x);const i=GROUPES.findIndex(g=>n.includes(gNorm(g)));return i<0?99:i};
+const gIdx=x=>{const n=gNorm(x);const i=CHEFS.findIndex(g=>n.includes(gNorm(g)));return i<0?99:i};
 const allGroups=()=>{const ex=[...new Set(members.map(m=>m.groupe).filter(Boolean))];const out=[...ex];for(const g of GROUPES)if(!ex.some(e=>gIdx(e)===GROUPES.indexOf(g)))out.push(g);return out.sort((a,b)=>gIdx(a)-gIdx(b)||a.localeCompare(b))};
 const gLabel=x=>{const i=gIdx(x);return i<99&&!/groupe/i.test(x)?'Groupe '+(i+1)+' – '+x:x};
 const reg=m=>{const r=(m.reg||{})[cfg.annee]||{};return{c:r.c||[null,null,null,null,null],e:r.e||[null,null,null,null,null],annuel:!!r.annuel}};
