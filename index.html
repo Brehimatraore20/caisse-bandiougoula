@@ -235,6 +235,11 @@ function atPer(m,y,i){const R=regY(m,y);let c=+R.c[i]||0,e=+R.e[i]||0;if(i===0&&
   for(const p of pays)if(p.membre===m.id&&p.statut==='valide'&&p.annee==y&&p.periode==i+1){c+=+p.caisse||0;e+=+p.eau||0}
   return{c,e}}
 const grp=m=>m.groupe||'Sans groupe';
+const GROUPES=['El Hadj Madiakha','El Hadj Madassa','Sirandou Mody','Bakary Diana','Mètèboulé Yéli','Goundo Mallé','Hatouma Mahamadou','Issa Magassa'];
+const gNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const gIdx=x=>{const n=gNorm(x);const i=GROUPES.findIndex(g=>n.includes(gNorm(g)));return i<0?99:i};
+const allGroups=()=>{const ex=[...new Set(members.map(m=>m.groupe).filter(Boolean))];const out=[...ex];for(const g of GROUPES)if(!ex.some(e=>gIdx(e)===GROUPES.indexOf(g)))out.push(g);return out.sort((a,b)=>gIdx(a)-gIdx(b)||a.localeCompare(b))};
+const gLabel=x=>{const i=gIdx(x);return i<99&&!/groupe/i.test(x)?'Groupe '+(i+1)+' – '+x:x};
 const reg=m=>{const r=(m.reg||{})[cfg.annee]||{};return{c:r.c||[null,null,null,null,null],e:r.e||[null,null,null,null,null],annuel:!!r.annuel}};
 const isEx=m=>String(m.eau||'').startsWith('Exempt');
 const EAU=['Due','Exempté – né en France','Exempté – retraité','Exempté – sans papiers'];
@@ -249,15 +254,15 @@ function render(){
   $('sRet').textContent=cs.filter(x=>x[1].st==='bad').length;
   $('sNc').textContent=cs.filter(x=>x[1].st==='nc').length;
   $('sEnc').textContent=eur(pays.filter(p=>p.statut==='valide'&&p.annee==cfg.annee&&p.periode==cfg.periode).reduce((a,p)=>a+(+p.caisse||0)+(+p.eau||0),0));
-  const fl=fams(), fo='<option value="">Toutes les familles</option>'+fl.map(f=>`<option>${esc(f)}</option>`).join('');
+  const fl=fams(), fo='<option value="">Toutes les familles</option>'+(MYG?'':'<optgroup label="Groupes">'+allGroups().map(g=>`<option value="g:${esc(g)}">${esc(gLabel(g))}</option>`).join('')+'</optgroup><optgroup label="Familles">')+fl.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')+(MYG?'':'</optgroup>');
   for(const id of ['qFam','mFam','gFam']){const v=$(id).value;$(id).innerHTML=fo;$(id).value=v}
   $('famList').innerHTML=fl.map(f=>`<option value="${esc(f)}">`).join('');
-  $('grpList').innerHTML=[...new Set(members.map(m=>m.groupe).filter(Boolean))].sort().map(g=>`<option value="${esc(g)}">`).join('');
+  $('grpList').innerHTML=allGroups().map(g=>`<option value="${esc(g)}">${esc(gLabel(g))}</option>`).join('');
   $('cYear').innerHTML=[2025,2026,2027,2028].map(y=>`<option ${y==cfg.annee?'selected':''}>${y}</option>`).join('');
   $('cPer').innerHTML=PER.map((p,i)=>`<option value="${i+1}" ${i+1==cfg.periode?'selected':''}>${p}</option>`).join('');
   renderReg(cs);renderTot();renderSaisie(cs);renderTres();renderMem(cs);renderRet(cs);
 }
-const match=(m,q,f)=>(!f||m.famille===f)&&(!q||(m.nom+' '+m.n).toLowerCase().includes(q.toLowerCase()));
+const match=(m,q,f)=>(!f||(f.startsWith('g:')?(m.groupe||'')===f.slice(2):m.famille===f))&&(!q||(m.nom+' '+m.n).toLowerCase().includes(q.toLowerCase()));
 
 function renderReg(cs){
   PER.forEach((p,i)=>$('gP'+(i+1)).textContent=p);
@@ -275,14 +280,14 @@ function renderTot(){
   const ty=$('tYear'),tp=$('tPer');const y=tSel.y||cfg.annee,i=(tSel.p||cfg.periode)-1;
   ty.innerHTML=[2026,2027,2028,2029,2030].map(v=>`<option ${v==y?'selected':''}>${v}</option>`).join('');
   tp.innerHTML=PER.map((p,k)=>`<option value="${k+1}" ${k==i?'selected':''}>${p}</option>`).join('');
-  const G={};let T={c:0,e:0,n:0};
+  const G={};let T={c:0,e:0,n:0};if(!MYG)for(const g of allGroups())G[g]={c:0,e:0,n:0,F:{}};
   for(const m of members){const a=atPer(m,y,i);const g=(G[grp(m)]??={c:0,e:0,n:0,F:{}}),f=(g.F[m.famille||'Sans famille']??={c:0,e:0,n:0});
     for(const o of [g,f,T]){o.c+=a.c;o.e+=a.e;if(a.c+a.e>0)o.n++}}
   const line=(cls,lbl,o)=>`<tr class="${cls}"><td>${esc(lbl)}</td><td class="n">${eur(o.c)}</td><td class="n">${eur(o.e)}</td><td class="n"><b>${eur(o.c+o.e)}</b></td><td class="n">${o.n}</td></tr>`;
   $('tStats').innerHTML=`<div class="stat"><b>${eur(T.c+T.e)}</b><span>total association</span></div><div class="stat"><b>${eur(T.c)}</b><span>caisse</span></div><div class="stat"><b>${eur(T.e)}</b><span>eau</span></div><div class="stat"><b>${T.n}</b><span>personnes ont payé</span></div>`;
-  const gs=Object.keys(G).sort();
+  const gs=Object.keys(G).sort((a,b)=>gIdx(a)-gIdx(b)||a.localeCompare(b));
   $('tTable').innerHTML=members.length?`<div class="scroll"><table class="tot"><thead><tr><th>Groupe / famille</th><th class="n">Caisse</th><th class="n">Eau</th><th class="n">Total</th><th class="n">Payeurs</th></tr></thead><tbody>`+
-    gs.map(g=>line('g','Groupe : '+g,G[g])+Object.keys(G[g].F).sort().map(f=>line('f',f,G[g].F[f])).join('')).join('')+
+    gs.map(g=>line('g',gIdx(g)<99&&!/groupe/i.test(g)?gLabel(g):'Groupe : '+g,G[g])+Object.keys(G[g].F).sort().map(f=>line('f',f,G[g].F[f])).join('')).join('')+
     line('all','Total de l’association · '+PER[i]+' '+y,T)+`</tbody></table></div>`:'<p class="note">Aucun membre.</p>';
 }
 function renderSaisie(cs){
