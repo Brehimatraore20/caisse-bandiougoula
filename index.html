@@ -288,7 +288,7 @@ function renderTot(){
   $('tStats').innerHTML=`<div class="stat"><b>${eur(T.c+T.e)}</b><span>total association</span></div><div class="stat"><b>${eur(T.c)}</b><span>caisse</span></div><div class="stat"><b>${eur(T.e)}</b><span>eau</span></div><div class="stat"><b>${T.n}</b><span>personnes ont payé</span></div>`;
   const gs=Object.keys(G).sort((a,b)=>gIdx(a)-gIdx(b)||a.localeCompare(b));
   $('tTable').innerHTML=members.length?`<div class="scroll"><table class="tot"><thead><tr><th>Groupe / famille</th><th class="n">Caisse</th><th class="n">Eau</th><th class="n">Total</th><th class="n">Payeurs</th></tr></thead><tbody>`+
-    gs.map(g=>line('g',gIdx(g)<99&&!/groupe/i.test(g)?gLabel(g):'Groupe : '+g,G[g])+Object.keys(G[g].F).sort().map(f=>line('f',f,G[g].F[f])).join('')).join('')+
+    gs.map(g=>line('g',gIdx(g)<99?gLabel(g):'Groupe : '+g,G[g])+Object.keys(G[g].F).sort().map(f=>line('f',f,G[g].F[f])).join('')).join('')+
     line('all','Total de l’association · '+PER[i]+' '+y,T)+`</tbody></table></div>`:'<p class="note">Aucun membre.</p>';
 }
 function renderSaisie(cs){
